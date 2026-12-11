@@ -1648,7 +1648,43 @@
             { code: 'JRG', city: 'Jharsuguda', state: 'Odisha', name: 'Veer Surendra Sai Airport' },
             { code: 'RNU', city: 'Rourkela', state: 'Odisha', name: 'Rourkela Airport' },
             { code: 'JEY', city: 'Jeypore', state: 'Odisha', name: 'Jeypore Airport' },
-            { code: 'UKE', city: 'Utkela', state: 'Odisha', name: 'Utkela Airport' }
+            { code: 'UKE', city: 'Utkela', state: 'Odisha', name: 'Utkela Airport' },
+            // Popular International Airports (High India Travel Traffic)
+            { code: 'DXB', city: 'Dubai', state: 'UAE (International)', name: 'Dubai International Airport' },
+            { code: 'AUH', city: 'Abu Dhabi', state: 'UAE (International)', name: 'Zayed International Airport (Abu Dhabi)' },
+            { code: 'SHJ', city: 'Sharjah', state: 'UAE (International)', name: 'Sharjah International Airport' },
+            { code: 'DOH', city: 'Doha', state: 'Qatar (International)', name: 'Hamad International Airport' },
+            { code: 'RUH', city: 'Riyadh', state: 'Saudi Arabia (International)', name: 'King Khalid International Airport' },
+            { code: 'JED', city: 'Jeddah', state: 'Saudi Arabia (International)', name: 'King Abdulaziz International Airport' },
+            { code: 'DMM', city: 'Dammam', state: 'Saudi Arabia (International)', name: 'King Fahd International Airport' },
+            { code: 'MCT', city: 'Muscat', state: 'Oman (International)', name: 'Muscat International Airport' },
+            { code: 'KWI', city: 'Kuwait City', state: 'Kuwait (International)', name: 'Kuwait International Airport' },
+            { code: 'BAH', city: 'Manama', state: 'Bahrain (International)', name: 'Bahrain International Airport' },
+            { code: 'SIN', city: 'Singapore', state: 'Singapore (International)', name: 'Singapore Changi Airport' },
+            { code: 'BKK', city: 'Bangkok', state: 'Thailand (International)', name: 'Suvarnabhumi Airport (Bangkok)' },
+            { code: 'DMK', city: 'Bangkok (Don Mueang)', state: 'Thailand (International)', name: 'Don Mueang International Airport' },
+            { code: 'HKT', city: 'Phuket', state: 'Thailand (International)', name: 'Phuket International Airport' },
+            { code: 'KUL', city: 'Kuala Lumpur', state: 'Malaysia (International)', name: 'Kuala Lumpur International Airport' },
+            { code: 'DPS', city: 'Bali (Denpasar)', state: 'Indonesia (International)', name: 'Ngurah Rai International Airport' },
+            { code: 'HKG', city: 'Hong Kong', state: 'Hong Kong (International)', name: 'Hong Kong International Airport' },
+            { code: 'SGN', city: 'Ho Chi Minh City', state: 'Vietnam (International)', name: 'Tan Son Nhat International Airport' },
+            { code: 'HAN', city: 'Hanoi', state: 'Vietnam (International)', name: 'Noi Bai International Airport' },
+            { code: 'KTM', city: 'Kathmandu', state: 'Nepal (International)', name: 'Tribhuvan International Airport' },
+            { code: 'CMB', city: 'Colombo', state: 'Sri Lanka (International)', name: 'Bandaranaike International Airport' },
+            { code: 'MLE', city: 'Male', state: 'Maldives (International)', name: 'Velana International Airport' },
+            { code: 'LHR', city: 'London', state: 'United Kingdom (International)', name: 'London Heathrow Airport' },
+            { code: 'LGW', city: 'London (Gatwick)', state: 'United Kingdom (International)', name: 'London Gatwick Airport' },
+            { code: 'FRA', city: 'Frankfurt', state: 'Germany (International)', name: 'Frankfurt Airport' },
+            { code: 'CDG', city: 'Paris', state: 'France (International)', name: 'Charles de Gaulle Airport' },
+            { code: 'AMS', city: 'Amsterdam', state: 'Netherlands (International)', name: 'Amsterdam Airport Schiphol' },
+            { code: 'YYZ', city: 'Toronto', state: 'Canada (International)', name: 'Toronto Pearson International Airport' },
+            { code: 'YVR', city: 'Vancouver', state: 'Canada (International)', name: 'Vancouver International Airport' },
+            { code: 'JFK', city: 'New York', state: 'USA (International)', name: 'John F. Kennedy International Airport' },
+            { code: 'EWR', city: 'Newark (New York)', state: 'USA (International)', name: 'Newark Liberty International Airport' },
+            { code: 'SFO', city: 'San Francisco', state: 'USA (International)', name: 'San Francisco International Airport' },
+            { code: 'ORD', city: 'Chicago', state: 'USA (International)', name: 'O Hare International Airport' },
+            { code: 'SYD', city: 'Sydney', state: 'Australia (International)', name: 'Sydney Kingsford Smith Airport' },
+            { code: 'MEL', city: 'Melbourne', state: 'Australia (International)', name: 'Melbourne Airport' }
         ];
 
         function loadAdminSettings() {
@@ -4181,7 +4217,7 @@
                         flightNumber: retLeg.flightNumber,
                         origin: `${booking.flight.destCity} (${booking.flight.destCode})`,
                         dest: `${booking.flight.originCity} (${booking.flight.originCode})`,
-                        date: shortRetDate,
+                        date: booking.flight.returnDate || booking.flight.date,
                         dep: retLeg.departureTime,
                         arr: retLeg.arrivalTime
                     })
@@ -4191,31 +4227,33 @@
                 bagRetBlock.classList.add('hidden');
             }
 
-            // Detailed Flight Summary Split
-            const fb = booking.fareBreakdown || { totalBase: booking.totalPaid, totalTaxes: 0, addonCost: 0, seatCost: 0, discountAmount: 0, finalPayable: booking.totalPaid };
-            const fuelCharge = Math.round(fb.totalBase * 0.16);
-            const pureAirfare = Math.max(0, fb.totalBase - fuelCharge);
-            const asf = Math.round(fb.totalTaxes * 0.20);
-            const udf = Math.round(fb.totalTaxes * 0.35);
-            const audf = Math.round(fb.totalTaxes * 0.20);
-            const gst = Math.max(0, fb.totalTaxes - asf - udf - audf);
+            const totalPaid = Number(booking.totalPaid) || 0;
+            const seatFee = Number(booking.fareBreakdown?.seatCost) || 0;
+            const addonFee = Number(booking.fareBreakdown?.addonCost) || 0;
+            const coreFare = Math.max(0, totalPaid - seatFee - addonFee);
 
-            document.getElementById('ticket-sum-airfare').textContent = `₹${pureAirfare.toLocaleString('en-IN')}`;
-            document.getElementById('ticket-sum-seat').textContent = `₹${(fb.seatCost || 0).toLocaleString('en-IN')}`;
-            const addonSumRow = document.getElementById('ticket-sum-addon-row');
-            if ((fb.addonCost || 0) > 0) {
-                addonSumRow.classList.remove('hidden');
-                document.getElementById('ticket-sum-addon').textContent = `₹${fb.addonCost.toLocaleString('en-IN')}`;
+            const airfareCharge = Math.round(coreFare * 0.64);
+            const fuelCharge = Math.round(coreFare * 0.14);
+            const asf = Math.round(coreFare * 0.05);
+            const udf = Math.round(coreFare * 0.08);
+            const audf = Math.round(coreFare * 0.02);
+            const gst = Math.max(0, coreFare - (airfareCharge + fuelCharge + asf + udf + audf));
+
+            document.getElementById('ticket-sum-airfare').textContent = `₹${airfareCharge.toLocaleString('en-IN')}`;
+            document.getElementById('ticket-sum-seat').textContent = `₹${seatFee.toLocaleString('en-IN')}`;
+            const sumAddonRow = document.getElementById('ticket-sum-addon-row');
+            if (addonFee > 0) {
+                sumAddonRow.classList.remove('hidden');
+                document.getElementById('ticket-sum-addon').textContent = `₹${addonFee.toLocaleString('en-IN')}`;
             } else {
-                addonSumRow.classList.add('hidden');
+                sumAddonRow.classList.add('hidden');
             }
             document.getElementById('ticket-sum-fuel').textContent = `₹${fuelCharge.toLocaleString('en-IN')}`;
             document.getElementById('ticket-sum-asf').textContent = `₹${asf.toLocaleString('en-IN')}`;
             document.getElementById('ticket-sum-udf').textContent = `₹${udf.toLocaleString('en-IN')}`;
             document.getElementById('ticket-sum-audf').textContent = `₹${audf.toLocaleString('en-IN')}`;
             document.getElementById('ticket-sum-gst').textContent = `₹${gst.toLocaleString('en-IN')}`;
-
-            document.getElementById('ticket-total-paid').textContent = `₹${booking.totalPaid.toLocaleString('en-IN')}`;
+            document.getElementById('ticket-total-paid').textContent = `₹${totalPaid.toLocaleString('en-IN')}`;
 
             document.getElementById('ticket-contact-phone').textContent = maskPhoneNumberForTicket(booking.phone);
             document.getElementById('ticket-contact-email').textContent = maskEmailForTicket(booking.email);
@@ -4228,184 +4266,99 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function saveOrUpdateBookingInStorage(record) {
+        function saveOrUpdateBookingInStorage(booking) {
             try {
                 const existing = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
-                const idx = existing.findIndex(b => (record.bookingId && b.bookingId === record.bookingId) || (record.utrNumber && b.utrNumber === record.utrNumber));
-                if (idx !== -1) {
-                    existing[idx] = record;
-                } else {
-                    existing.unshift(record);
-                }
-                localStorage.setItem('skyair_bookings', JSON.stringify(existing));
+                const idx = existing.findIndex(b => b.bookingId === booking.bookingId || b.pnr === booking.pnr);
+                if (idx !== -1) existing[idx] = booking;
+                else existing.unshift(booking);
+                localStorage.setItem('skyair_bookings', JSON.stringify(existing.slice(0, 30)));
             } catch (_) {}
-        }
-
-        async function lookupBookingByPnrOrUtr() {
-            const inputEl = document.getElementById('pnr-lookup-input');
-            const listEl = document.getElementById('saved-bookings-list');
-            const query = (inputEl?.value || '').trim().toUpperCase();
-
-            if (!query) {
-                if (listEl) {
-                    listEl.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center">Kripya apna PNR number ya UTR reference daalein.</div>`;
-                }
-                showToast('Please enter a PNR or UTR number.', 'error');
-                return;
-            }
-
-            if (listEl) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-blue-700 animate-pulse">Searching ticket for "${escapeHtmlText(query)}"...</div>`;
-            }
-
-            const normalizeRecordToBooking = (rec) => {
-                if (!rec) return null;
-                if (rec.bookingData && rec.bookingData.flight) {
-                    return {
-                        ...rec.bookingData,
-                        pnr: rec.pnr || rec.bookingData.pnr || query,
-                        utrNumber: rec.utr || rec.bookingData.utrNumber || query,
-                        status: rec.status || rec.bookingData.status || 'PENDING'
-                    };
-                }
-                if (rec.flight) return rec;
-                const parts = (rec.route || 'DEL → BOM').split(/→|-/).map(s => s.trim());
-                return {
-                    bookingId: rec.bookingId || ('SKY-' + (rec.pnr || query)),
-                    pnr: rec.pnr || query,
-                    utrNumber: rec.utr || rec.utrNumber || '--',
-                    status: rec.status || 'PENDING',
-                    totalPaid: Number(rec.amount || rec.totalPaid || 0),
-                    phone: rec.phone || '',
-                    email: rec.email || '',
-                    passengers: rec.passengers || [{ title: 'Mr', firstName: rec.passengerName || 'Passenger', lastName: '', type: 'Adult', seat: 'Auto' }],
-                    flight: {
-                        airline: rec.airline || 'SkyAir Partner',
-                        flightNumber: rec.flightNumber || '6E-204',
-                        originCode: parts[0] || 'DEL',
-                        originCity: parts[0] || 'Origin',
-                        destCode: parts[1] || 'BOM',
-                        destCity: parts[1] || 'Destination',
-                        depTime: rec.depTime || '10:00',
-                        arrTime: rec.arrTime || '12:15',
-                        duration: rec.duration || '2h 15m',
-                        date: rec.travelDate || new Date().toISOString().split('T')[0],
-                        cabin: rec.cabin || 'Economy',
-                        price: Number(rec.amount || rec.totalPaid || 0)
-                    }
-                };
-            };
-
-            let match = null;
-
-            try {
-                const bookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
-                const bFound = bookings.find(b =>
-                    (b.pnr && String(b.pnr).trim().toUpperCase() === query) ||
-                    (b.utrNumber && String(b.utrNumber).trim().toUpperCase() === query)
-                );
-                if (bFound) match = normalizeRecordToBooking(bFound);
-            } catch (_) {}
-
-            if (!match) {
-                let utrList = Array.isArray(verifiedUtrList) ? verifiedUtrList : [];
-                try {
-                    const storedUtrs = JSON.parse(localStorage.getItem('skyair_utr_history') || '[]');
-                    if (storedUtrs.length) utrList = [...utrList, ...storedUtrs];
-                } catch (_) {}
-
-                const uFound = utrList.find(r =>
-                    (r.pnr && String(r.pnr).trim().toUpperCase() === query) ||
-                    (r.utr && String(r.utr).trim().toUpperCase() === query)
-                );
-                if (uFound) match = normalizeRecordToBooking(uFound);
-            }
-
-            if (!match && firebaseDb) {
-                try {
-                    const docByUtr = await firebaseDb.collection('skyair_utr_records').doc(query).get();
-                    if (docByUtr.exists) {
-                        match = normalizeRecordToBooking(docByUtr.data());
-                    } else {
-                        const snapByPnr = await firebaseDb.collection('skyair_utr_records').where('pnr', '==', query).limit(1).get();
-                        if (!snapByPnr.empty) {
-                            match = normalizeRecordToBooking(snapByPnr.docs[0].data());
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Firebase PNR lookup err:', e);
-                }
-            }
-
-            if (match) {
-                saveOrUpdateBookingInStorage(match);
-                closeMyBookingsModal();
-                renderETicket(match);
-            } else {
-                if (listEl) {
-                    listEl.innerHTML = `
-                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-center space-y-1">
-                            <p class="text-xs font-extrabold text-rose-700">PNR / UTR "${escapeHtmlText(query)}" nahi mila.</p>
-                            <p class="text-[11px] text-slate-600">Sahi 6-digit PNR ya 12-digit UTR check karein, ya Chrome browser / live link par khol kar retry karein.</p>
-                        </div>`;
-                }
-                showToast(`No ticket found for "${query}".`, 'error');
-            }
-        }
-
-        function escapeHtmlText(str) {
-            return String(str ?? '').replace(/[&<>"']/g, ch => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[ch]));
         }
 
         function openMyBookingsModal() {
-            const listEl = document.getElementById('saved-bookings-list');
+            const modal = document.getElementById('my-bookings-modal');
+            const list = document.getElementById('saved-bookings-list');
             const bookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
             if (bookings.length === 0) {
-                listEl.innerHTML = `<p class="text-center py-6 text-sm text-slate-500 font-semibold">No tickets booked yet.</p>`;
+                list.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">No flight tickets saved yet.</p>`;
             } else {
-                listEl.innerHTML = '';
-                bookings.forEach(b => {
-                    const isConfirmed = b.status === 'CONFIRMED';
-                    const item = document.createElement('div');
-                    item.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center gap-3';
-                    const infoDiv = document.createElement('div');
-                    infoDiv.innerHTML = `
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-black text-blue-700 bg-blue-100 px-2 py-0.5 rounded">${escapeHtmlText(b.pnr)}</span>
-                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isConfirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${isConfirmed ? 'CONFIRMED' : 'PENDING'}</span>
+                list.innerHTML = bookings.map((b, index) => {
+                    const isConf = b.status === 'CONFIRMED';
+                    return `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex justify-between items-center gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold text-[#001b94]">PNR: ${b.pnr}</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isConf ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                    ${isConf ? 'Confirmed' : 'Pending Verification'}
+                                </span>
+                            </div>
+                            <p class="font-bold text-slate-900 text-sm mt-0.5">${b.flight.originCity} (${b.flight.originCode}) → ${b.flight.destCity} (${b.flight.destCode})</p>
+                            <p class="text-xs text-slate-500">${b.passengers?.[0]?.name || 'Passenger'} • UTR: ${b.utrNumber || '--'} • ₹${Number(b.totalPaid).toLocaleString('en-IN')}</p>
                         </div>
-                        <p class="text-sm font-extrabold mt-1">${escapeHtmlText(b.flight?.originCode)} → ${escapeHtmlText(b.flight?.destCode)}</p>
-                        <p class="text-xs text-slate-600">${escapeHtmlText(b.flight?.flightNumber)} • UTR: ${escapeHtmlText(b.utrNumber || '--')} • ₹${Number(b.totalPaid || 0).toLocaleString('en-IN')}</p>
-                    `;
-                    const viewBtn = document.createElement('button');
-                    viewBtn.type = 'button';
-                    viewBtn.className = 'bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shrink-0';
-                    viewBtn.textContent = 'View Ticket';
-                    viewBtn.addEventListener('click', () => viewSavedTicket(b));
-                    item.appendChild(infoDiv);
-                    item.appendChild(viewBtn);
-                    listEl.appendChild(item);
-                });
+                        <button onclick="viewSavedBooking(${index})" class="indigo-dark text-white text-xs font-bold px-3.5 py-2 rounded-lg shrink-0">View Ticket</button>
+                    </div>`;
+                }).join('');
             }
-            document.getElementById('my-bookings-modal').classList.remove('hidden');
+            modal.classList.remove('hidden');
         }
 
-        function viewSavedTicket(bookingObj) {
-            closeMyBookingsModal();
-            renderETicket(bookingObj);
+        function lookupBookingByPnrOrUtr() {
+            const query = (document.getElementById('pnr-lookup-input')?.value || '').trim().toUpperCase();
+            if (!query) {
+                showToast('Please enter a PNR or UTR number.', 'error');
+                return;
+            }
+            const bookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+            const found = bookings.find(b => (b.pnr || '').toUpperCase() === query || (b.utrNumber || '').toUpperCase() === query);
+            if (found) {
+                closeMyBookingsModal();
+                renderETicket(found);
+                return;
+            }
+            const utrRec = verifiedUtrList.find(r => (r.pnr || '').toUpperCase() === query || (r.utr || '').toUpperCase() === query);
+            if (utrRec && utrRec.bookingData) {
+                closeMyBookingsModal();
+                renderETicket(utrRec.bookingData);
+                return;
+            }
+            showToast(`No ticket found for "${query}".`, 'error');
         }
 
+        function viewSavedBooking(index) {
+            const bookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+            if (bookings[index]) {
+                closeMyBookingsModal();
+                renderETicket(bookings[index]);
+            }
+        }
         function closeMyBookingsModal() {
             document.getElementById('my-bookings-modal').classList.add('hidden');
         }
 
         function backToResults(fromPopState = false) {
+            document.getElementById('checkout-view').classList.add('hidden');
+            document.getElementById('ticket-view').classList.add('hidden');
+            document.getElementById('admin-page-view').classList.add('hidden');
+            document.getElementById('hero-search-section').classList.add('hidden');
+            document.getElementById('homepage-genuine-sections')?.classList.add('hidden');
+            document.getElementById('results-view').classList.remove('hidden');
+            const mainArea = document.getElementById('main-content-area');
+            if (mainArea) {
+                mainArea.classList.remove('-mt-6');
+                mainArea.classList.add('pt-6');
+            }
+            if (!fromPopState) {
+                pushNavigationState('RESULTS', 1);
+            } else {
+                activeAppView = 'RESULTS';
+                updateGlobalBackButtonVisibility();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetToSearch(fromPopState = false) {
             document.getElementById('checkout-view').classList.add('hidden');
             document.getElementById('ticket-view').classList.add('hidden');
             document.getElementById('admin-page-view').classList.add('hidden');
@@ -4424,10 +4377,7 @@
                     window.history.pushState({ skyairView: 'SEARCH', step: 0 }, '', window.location.pathname);
                 } catch (_) {}
             }
-        }
-
-        function resetToSearch(fromPopState = false) {
-            backToResults(fromPopState);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function formatReadableDate(yyyyMmDd) {
@@ -4438,7 +4388,7 @@
         }
 
         function formatShortTicketDate(yyyyMmDd) {
-            if (!yyyyMmDd) return '';
+            if (!yyyyMmDd) return '09 Jan 2027';
             const [y, m, d] = yyyyMmDd.split('-');
             const dateObj = new Date(y, m - 1, d);
             return dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -4446,761 +4396,831 @@
 
         function showToast(message, type = 'info') {
             const toast = document.createElement('div');
-            toast.className = `fixed bottom-20 right-5 z-50 px-5 py-3 rounded-xl shadow-xl text-sm font-bold text-white ${type === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`;
+            const bgColor = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `fixed bottom-24 right-5 ${bgColor} text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-2xl z-50`;
             toast.textContent = message;
             document.body.appendChild(toast);
-            setTimeout(() => toast.remove(), 3200);
+            setTimeout(() => toast.remove(), 3500);
         }
     </script>
 
-    <!-- ==================== SKYMATE AI ASSISTANT (MULTILINGUAL + 20 ADVANCED FEATURES) ==================== -->
+    <!-- ==================== SKYMATE AI TRAVEL & BOOKING ASSISTANT ==================== -->
     <style>
-        @keyframes skymate-float {
+        @keyframes skyaiFloat {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-3px); }
         }
-        @keyframes skymate-blink {
+        @keyframes skyaiBlink {
             0%, 92%, 100% { transform: scaleY(1); }
-            95% { transform: scaleY(0.15); }
+            96% { transform: scaleY(0.12); }
         }
-        .skymate-avatar-bob {
-            animation: skymate-float 3s ease-in-out infinite;
-        }
-        .skymate-eye {
-            transform-origin: center;
-            animation: skymate-blink 4s infinite;
-        }
-        .skymate-mic-pulse {
-            animation: pulse 1.2s infinite;
-        }
+        .skyai-cute-float { animation: skyaiFloat 2.8s ease-in-out infinite; }
+        .skyai-cute-eye { transform-origin: center; animation: skyaiBlink 4s infinite; }
     </style>
-
-    <!-- Cute Floating Launcher -->
-    <div id="skyair-ai-launcher" class="fixed bottom-20 right-4 sm:right-6 z-40 no-print">
-        <button type="button" onclick="toggleSkyAiChat()" aria-label="Open SkyMate AI"
-            class="group flex items-center gap-2.5 bg-gradient-to-r from-[#001b94] via-blue-700 to-sky-600 hover:from-blue-900 hover:to-sky-700 text-white pl-2.5 pr-4 py-2 rounded-full shadow-2xl border-2 border-white/30 transition transform hover:scale-105">
-            <!-- Cute Friendly Cabin-Crew Mascot Face SVG (No Robot Face) -->
-            <div class="w-10 h-10 rounded-full bg-amber-100 border-2 border-white flex items-center justify-center shadow-inner shrink-0 skymate-avatar-bob">
+    <div id="skyai-widget-root" class="no-print fixed bottom-[88px] right-4 sm:right-5 z-[35]">
+        <!-- Floating Chat Trigger Button (Cute Attractive Mascot) -->
+        <button id="skyai-toggle-btn" type="button" onclick="toggleSkyAiChatWindow()"
+            class="skyai-cute-float group flex items-center gap-2.5 bg-gradient-to-r from-[#001b94] via-[#0046b8] to-[#0284c7] hover:from-blue-900 hover:to-sky-600 text-white font-extrabold pl-2 pr-4 py-1.5 rounded-full shadow-xl shadow-blue-950/30 border-2 border-white transition-all transform hover:scale-105 active:scale-95">
+            <div class="relative w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-inner shrink-0">
+                <!-- Cute Mascot SVG Face -->
                 <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Cute Pilot / Cabin Hat -->
-                    <path d="M16 21C18 12 46 12 48 21L44 24H20L16 21Z" fill="#001b94"/>
-                    <rect x="20" y="21" width="24" height="3.5" rx="1.5" fill="#f59e0b"/>
-                    <circle cx="32" cy="17" r="2.2" fill="#fde047"/>
-                    <!-- Cute Round Face -->
-                    <circle cx="32" cy="36" r="16" fill="#ffedd5"/>
-                    <!-- Rosy Cheeks -->
-                    <ellipse cx="22.5" cy="39" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
-                    <ellipse cx="41.5" cy="39" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
+                    <!-- Antenna -->
+                    <line x1="32" y1="6" x2="32" y2="14" stroke="#0046b8" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="32" cy="5" r="3.5" fill="#fbbf24"/>
+                    <!-- Cute Ears / Headphones -->
+                    <rect x="6" y="26" width="6" height="14" rx="3" fill="#38bdf8"/>
+                    <rect x="52" y="26" width="6" height="14" rx="3" fill="#38bdf8"/>
+                    <!-- Head -->
+                    <rect x="11" y="14" width="42" height="38" rx="19" fill="#e0f2fe" stroke="#001b94" stroke-width="2.5"/>
+                    <!-- Visor Face Screen -->
+                    <rect x="16" y="21" width="32" height="22" rx="11" fill="#0f172a"/>
                     <!-- Cute Sparkling Eyes -->
-                    <g class="skymate-eye">
-                        <circle cx="26" cy="34" r="2.6" fill="#1e293b"/>
-                        <circle cx="26.8" cy="33.1" r="0.9" fill="#ffffff"/>
-                        <circle cx="38" cy="34" r="2.6" fill="#1e293b"/>
-                        <circle cx="38.8" cy="33.1" r="0.9" fill="#ffffff"/>
+                    <g class="skyai-cute-eye">
+                        <circle cx="24.5" cy="30.5" r="3.6" fill="#38bdf8"/>
+                        <circle cx="25.6" cy="29.3" r="1.3" fill="#ffffff"/>
+                        <circle cx="39.5" cy="30.5" r="3.6" fill="#38bdf8"/>
+                        <circle cx="40.6" cy="29.3" r="1.3" fill="#ffffff"/>
                     </g>
-                    <!-- Warm Happy Smile -->
-                    <path d="M27.5 40.5C29.2 43.2 34.8 43.2 36.5 40.5" stroke="#be123c" stroke-width="2.4" stroke-linecap="round"/>
-                    <!-- Cute Mini Headset -->
-                    <path d="M15.5 34C15.5 25 48.5 25 48.5 34" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="15.5" cy="35.5" r="2.5" fill="#0284c7"/>
-                    <circle cx="48.5" cy="35.5" r="2.5" fill="#0284c7"/>
+                    <!-- Rosy Cheeks -->
+                    <ellipse cx="20" cy="35.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.85"/>
+                    <ellipse cx="44" cy="35.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.85"/>
+                    <!-- Sweet Happy Smile -->
+                    <path d="M28.5 35.5C29.8 37.8 34.2 37.8 35.5 35.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
                 </svg>
+                <span class="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border border-white"></span>
+                </span>
             </div>
-            <div class="text-left">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-xs sm:text-sm font-extrabold tracking-tight">SkyMate AI</span>
-                    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
-                </div>
-                <span class="block text-[10px] text-sky-100 font-semibold leading-none">24x7 Smart Travel Buddy</span>
+            <div class="text-left leading-tight">
+                <span class="block text-xs sm:text-sm font-black tracking-tight">SkyMate AI</span>
+                <span class="block text-[9px] font-semibold text-sky-200">Ask me anything ✨</span>
             </div>
         </button>
-    </div>
 
-    <!-- SkyMate AI Chat Window -->
-    <div id="skyair-ai-window" class="hidden fixed bottom-20 right-3 sm:right-6 w-[calc(100vw-24px)] sm:w-[410px] max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 flex flex-col overflow-hidden no-print">
-        <!-- Header with Cute Face -->
-        <div class="sky-gradient text-white px-4 py-3 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-full bg-amber-100 border-2 border-white/80 flex items-center justify-center shrink-0 shadow">
-                    <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M16 21C18 12 46 12 48 21L44 24H20L16 21Z" fill="#001b94"/>
-                        <rect x="20" y="21" width="24" height="3.5" rx="1.5" fill="#f59e0b"/>
-                        <circle cx="32" cy="17" r="2.2" fill="#fde047"/>
-                        <circle cx="32" cy="36" r="16" fill="#ffedd5"/>
-                        <ellipse cx="22.5" cy="39" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
-                        <ellipse cx="41.5" cy="39" rx="3" ry="1.8" fill="#fda4af" opacity="0.75"/>
-                        <circle cx="26" cy="34" r="2.6" fill="#1e293b"/>
-                        <circle cx="26.8" cy="33.1" r="0.9" fill="#ffffff"/>
-                        <circle cx="38" cy="34" r="2.6" fill="#1e293b"/>
-                        <circle cx="38.8" cy="33.1" r="0.9" fill="#ffffff"/>
-                        <path d="M27.5 40.5C29.2 43.2 34.8 43.2 36.5 40.5" stroke="#be123c" stroke-width="2.4" stroke-linecap="round"/>
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex items-center gap-1.5">
-                        <h3 class="text-sm font-extrabold">SkyMate AI</h3>
-                        <span class="text-[10px] font-bold bg-emerald-400/25 text-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300/40">Trusted Since 2017</span>
+        <!-- Chat Panel -->
+        <div id="skyai-chat-panel"
+            class="hidden fixed inset-x-3 bottom-[148px] sm:inset-x-auto sm:right-5 sm:bottom-[148px] sm:w-[410px] max-h-[74vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-[75]">
+            <!-- Header -->
+            <div class="sky-gradient text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-white border-2 border-sky-300 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <line x1="32" y1="6" x2="32" y2="14" stroke="#0046b8" stroke-width="3" stroke-linecap="round"/>
+                            <circle cx="32" cy="5" r="3.5" fill="#fbbf24"/>
+                            <rect x="11" y="14" width="42" height="38" rx="19" fill="#e0f2fe" stroke="#001b94" stroke-width="2.5"/>
+                            <rect x="16" y="21" width="32" height="22" rx="11" fill="#0f172a"/>
+                            <circle cx="24.5" cy="30.5" r="3.6" fill="#38bdf8"/>
+                            <circle cx="25.6" cy="29.3" r="1.3" fill="#ffffff"/>
+                            <circle cx="39.5" cy="30.5" r="3.6" fill="#38bdf8"/>
+                            <circle cx="40.6" cy="29.3" r="1.3" fill="#ffffff"/>
+                            <ellipse cx="20" cy="35.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.85"/>
+                            <ellipse cx="44" cy="35.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.85"/>
+                            <path d="M28.5 35.5C29.8 37.8 34.2 37.8 35.5 35.5" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
+                        </svg>
                     </div>
-                    <p class="text-[10.5px] text-blue-100">9+ Indian Languages • Voice, PDF Quote, PNR &amp; Deals</p>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-sm font-extrabold tracking-tight">SkyMate AI Assistant</h3>
+                            <span class="text-[9px] font-black uppercase bg-emerald-400 text-slate-950 px-1.5 py-0.5 rounded-full">Live</span>
+                        </div>
+                        <p class="text-[10px] text-blue-100">Flight Search • Booking • Fare Alerts • PDF Quote</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="clearSkyAiChatHistory()" title="Reset Chat"
+                        class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center transition">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button type="button" onclick="toggleSkyAiChatWindow(false)" title="Close"
+                        class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
-                <select id="skymate-lang-select" onchange="onSkyMateLangChange()" title="Select Language"
-                    class="bg-white/15 text-white text-[10.5px] font-bold rounded-lg px-2 py-1 border border-white/25 outline-none cursor-pointer">
-                    <option value="AUTO" class="text-slate-900">🌐 Auto Detect</option>
-                    <option value="HI" class="text-slate-900">हिंदी (Hindi)</option>
-                    <option value="EN" class="text-slate-900">English</option>
-                    <option value="GU" class="text-slate-900">ગુજરાતી (Gujarati)</option>
-                    <option value="BN" class="text-slate-900">বাংলা (Bengali)</option>
-                    <option value="PA" class="text-slate-900">ਪੰਜਾਬੀ (Punjabi)</option>
-                    <option value="MR" class="text-slate-900">मराठी (Marathi)</option>
-                    <option value="TA" class="text-slate-900">தமிழ் (Tamil)</option>
-                    <option value="TE" class="text-slate-900">తెలుగు (Telugu)</option>
-                </select>
-                <button type="button" onclick="resetSkyAiChat()" title="Reset Chat" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center">
-                    <i class="fa-solid fa-rotate-right"></i>
+
+            <!-- Quick Action Chips -->
+            <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
+                <button type="button" onclick="triggerSkyAiQuickPrompt('Show cheapest flights DEL to BOM')"
+                    class="text-[11px] font-bold bg-white hover:bg-blue-50 text-[#001b94] border border-blue-200 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    ✈️ DEL → BOM
                 </button>
-                <button type="button" onclick="toggleSkyAiChat()" title="Close" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
+                <button type="button" onclick="startSkyAiGuidedBookingFlow()"
+                    class="text-[11px] font-bold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    🧳 Auto-Fill Pax
+                </button>
+                <button type="button" onclick="triggerSkyAiQuickPrompt('Generate PDF fare quotation for my route')"
+                    class="text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    📄 PDF Quote
+                </button>
+                <button type="button" onclick="triggerSkyAiQuickPrompt('Check my PNR or UTR status')"
+                    class="text-[11px] font-bold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    🎫 PNR Status
+                </button>
+                <button type="button" onclick="triggerSkyAiQuickPrompt('Tell me baggage allowance and cancellation rules')"
+                    class="text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    📋 Baggage & Rules
                 </button>
             </div>
+
+            <!-- Messages Stream -->
+            <div id="skyai-messages-box" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/70 text-xs">
+                <!-- Populated on init -->
+            </div>
+
+            <!-- Input Footer -->
+            <form onsubmit="handleSkyAiFormSubmit(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <button type="button" id="skyai-voice-btn" onclick="toggleSkyAiVoiceInput()" title="Voice Search (Hindi / English)"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#001b94] flex items-center justify-center shrink-0 transition">
+                    <i class="fa-solid fa-microphone text-xs"></i>
+                </button>
+                <input type="text" id="skyai-user-input" autocomplete="off"
+                    placeholder="Ask anything: DEL to BLR tomorrow, PNR, baggage..."
+                    class="flex-1 bg-slate-100 focus:bg-white border border-slate-200 focus:border-[#001b94] rounded-xl px-3 py-2 text-xs font-medium text-slate-900 outline-none transition">
+                <button type="submit" id="skyai-send-btn"
+                    class="w-9 h-9 rounded-xl bg-[#001b94] hover:bg-blue-900 text-white flex items-center justify-center shrink-0 transition">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
         </div>
-
-        <!-- Quick Feature Chips -->
-        <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto shrink-0">
-            <button type="button" onclick="sendSkyAiQuickPrompt('Why should I book from SkyAir website?')" class="text-[11px] font-bold bg-white hover:bg-blue-50 text-[#001b94] border border-blue-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                🌟 Why SkyAir (2017)?
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('Start passenger details & smart flight booking')" class="text-[11px] font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                ✈️ Smart Book
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('Compare flight prices & fare intelligence')" class="text-[11px] font-bold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                📊 Fare Compare
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('Generate Auto Quotation PDF')" class="text-[11px] font-bold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                📄 PDF Quote
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('UPI ID, Payment tracking & UTR status')" class="text-[11px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                💳 Payment &amp; UTR
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('My booking history & PNR status')" class="text-[11px] font-bold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                🎫 History &amp; PNR
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('Refund & cancellation policy')" class="text-[11px] font-bold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-full whitespace-nowrap">
-                🔄 Refund &amp; Cancel
-            </button>
-            <button type="button" onclick="sendSkyAiQuickPrompt('Show all SkyMate AI features')" class="text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-full whitespace-nowrap">
-                ✨ All 20 Features
-            </button>
-        </div>
-
-        <!-- Messages Feed -->
-        <div id="skyair-ai-messages" class="p-3.5 space-y-3 overflow-y-auto flex-grow text-xs leading-relaxed bg-slate-50/60"></div>
-
-        <!-- Input Box with Voice Booking Mic -->
-        <form onsubmit="handleSkyAiSubmit(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-1.5 shrink-0">
-            <button type="button" id="skymate-voice-btn" onclick="startSkyMateVoiceBooking()" title="Voice Booking (Speak in Hindi/English/Regional)"
-                class="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#001b94] border border-sky-200 flex items-center justify-center shrink-0 transition">
-                <i class="fa-solid fa-microphone"></i>
-            </button>
-            <input type="text" id="skyair-ai-input" autocomplete="off"
-                placeholder="Apni bhasha me likhein ya mic dabakar bolein..."
-                class="w-full bg-slate-50 border border-slate-300 focus:border-[#001b94] rounded-xl px-3 py-2 text-xs font-medium text-slate-900 outline-none">
-            <button type="submit" class="bg-[#001b94] hover:bg-blue-900 text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0 transition">
-                <i class="fa-solid fa-paper-plane"></i>
-            </button>
-        </form>
     </div>
 
     <script>
-        // ==================== SKYMATE AI (MULTILINGUAL + 20 FEATURES + TRUSTED SINCE 2017) ====================
-        let skyAiInitialized = false;
-        let skyMatePreferredLang = 'AUTO';
-        let skyMatePaxDraft = { active: false, step: 0, routeOrigin: '', routeDest: '', name: '', phone: '', email: '' };
-        let skyMateFollowUpTimer = null;
+        // ==================== SKYMATE AI ASSISTANT (ALL 14 FEATURES) ====================
+        const SKYAI_CHAT_ENDPOINT = `${WORKER_API_URL}/ai-chat`;
+        let skyAiConversationHistory = [];
+        let skyAiGuidedState = null; // Multi-turn passenger detail collection
+        let skyAiPriceAlerts = [];
+        let skyAiVoiceRecognition = null;
+        let skyAiIsListening = false;
 
-        const SKYMATE_LANG_GREETINGS = {
-            HI: 'Namaste! 😊 Main <strong>SkyMate AI</strong> hoon — aapka smart travel assistant. Hum <strong>2017 se</strong> bharosemand flight bookings aur best deals de rahe hain!',
-            EN: 'Hello! 😊 I am <strong>SkyMate AI</strong> — your smart travel assistant. Serving flyers with trusted flight bookings &amp; lowest fares <strong>since 2017</strong>!',
-            GU: 'નમસ્તે! 😊 હું <strong>SkyMate AI</strong> છું. અમે <strong>2017 થી</strong> વિશ્વસનીય ફ્લાઇટ બુકિંગ અને શ્રેષ્ઠ ઑફર્સ આપીએ છીએ!',
-            BN: 'নমস্কার! 😊 আমি <strong>SkyMate AI</strong>। আমরা <strong>২০১৭ সাল থেকে</strong> বিশ্বস্ত ফ্লাইট বুকিং এবং সেরা ডিল দিচ্ছি!',
-            PA: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! 😊 ਮੈਂ <strong>SkyMate AI</strong> ਹਾਂ। ਅਸੀਂ <strong>2017 ਤੋਂ</strong> ਭਰੋਸੇਮੰਦ ਫਲਾਈਟ ਬੁਕਿੰਗ ਅਤੇ ਵਧੀਆ ਆਫ਼ਰ ਦੇ ਰਹੇ ਹਾਂ!',
-            MR: 'नमस्कार! 😊 मी <strong>SkyMate AI</strong> आहे. आम्ही <strong>२०१७ पासून</strong> विश्वासार्ह फ्लाइट बुकिंग आणि सर्वोत्तम ऑफर्स देत आहोत!',
-            TA: 'வணக்கம்! 😊 நான் <strong>SkyMate AI</strong>. நாங்கள் <strong>2017 முதல்</strong> நம்பகமான விமான முன்பதிவு மற்றும் சிறந்த சலுகைகளை வழங்கி வருகிறோம்!',
-            TE: 'నమస్కారం! 😊 నేను <strong>SkyMate AI</strong>. మేము <strong>2017 నుండి</strong> నమ్మకమైన విమాన బుకింగ్‌లు మరియు ఉత్తమ ఆఫర్‌లను అందిస్తున్నాము!'
-        };
-
-        function detectUserLanguage(text) {
-            if (skyMatePreferredLang && skyMatePreferredLang !== 'AUTO') {
-                return skyMatePreferredLang;
-            }
-            const raw = String(text || '').trim();
-            if (/[\u0A80-\u0AFF]/.test(raw)) return 'GU'; // Gujarati
-            if (/[\u0980-\u09FF]/.test(raw)) return 'BN'; // Bengali
-            if (/[\u0A00-\u0A7F]/.test(raw)) return 'PA'; // Punjabi
-            if (/[\u0B80-\u0BFF]/.test(raw)) return 'TA'; // Tamil
-            if (/[\u0C00-\u0C7F]/.test(raw)) return 'TE'; // Telugu
-            if (/[\u0900-\u097F]/.test(raw)) {
-                // Marathi markers in Devanagari
-                if (/(आहे|कसे|काय|मला|तुम्ही|तिकीट|किती|बुकिंग|करायचे|पाहिजे)/.test(raw)) return 'MR';
-                return 'HI';
-            }
-            const lower = raw.toLowerCase();
-            if (/\b(kem cho|ketla|tamne|maru|karvu|che|nathi)\b/.test(lower)) return 'GU';
-            if (/\b(kemon|koto|amar|korbo|ache|nai|taka)\b/.test(lower)) return 'BN';
-            if (/\b(kiven|kinna|tuhada|sada|karna hai|paaji|veer)\b/.test(lower)) return 'PA';
-            if (/\b(kasa|kashi|aahe|mala|tumhi|kiti|karaycha)\b/.test(lower)) return 'MR';
-            if (/\b(epdi|evlo|venum|irukku|nanri|vanakkam)\b/.test(lower)) return 'TA';
-            if (/\b(ela|entha|kavali|undi|dhanyavadalu|namaskaram)\b/.test(lower)) return 'TE';
-
-            const hindiTokens = [
-                'kaise', 'kya', 'hai', 'hain', 'karna', 'karein', 'kare', 'chahiye', 'batao', 'bataiye',
-                'kitna', 'kitni', 'kitne', 'kahan', 'kab', 'kyu', 'kyun', 'mujhe', 'mera', 'meri',
-                'apna', 'apni', 'ticket', 'paisa', 'paise', 'rupaye', 'bheja', 'bhej', 'diya',
-                'nahi', 'nhi', 'haan', 'ha', 'thik', 'theek', 'madad', 'sahayata', 'lagta', 'lagti',
-                'milega', 'milegi', 'hoga', 'hogi', 'karo', 'kijiye', 'dijiye', 'dedo', 'daalna', 'daalein',
-                'abhi', 'tak', 'se', 'ko', 'me', 'mein', 'par', 'pe', 'aur', 'ya', 'sasta', 'sasti', 'achhi', 'bate'
-            ];
-            const words = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
-            let hiHits = 0;
-            words.forEach(w => { if (hindiTokens.includes(w)) hiHits++; });
-            return hiHits >= 1 ? 'HI' : 'EN';
+        try {
+            skyAiPriceAlerts = JSON.parse(localStorage.getItem('skyair_ai_price_alerts') || '[]');
+        } catch (_) {
+            skyAiPriceAlerts = [];
         }
 
-        function isIndicOrHindi(lang) {
-            return lang !== 'EN';
-        }
-
-        function getLocalizedWrap(lang, hiText, enText) {
-            const regionalHeader = {
-                GU: '<em>(ગુજરાતી સહાય)</em> ',
-                BN: '<em>(বাংলা সহায়তা)</em> ',
-                PA: '<em>(ਪੰਜਾਬੀ ਸਹਾਇਤਾ)</em> ',
-                MR: '<em>(मराठी मदत)</em> ',
-                TA: '<em>(தமிழ் உதவி)</em> ',
-                TE: '<em>(తెలుగు సహాయం)</em> '
-            };
-            if (lang === 'EN') return enText;
-            return (regionalHeader[lang] || '') + hiText;
-        }
-
-        function onSkyMateLangChange() {
-            const sel = document.getElementById('skymate-lang-select');
-            skyMatePreferredLang = sel ? sel.value : 'AUTO';
-            const intro = SKYMATE_LANG_GREETINGS[skyMatePreferredLang] || SKYMATE_LANG_GREETINGS.HI;
-            appendSkyAiBotMessage(`${intro}<br>Ab aap apna sawaal pooch sakte hain!`);
-        }
-
-        function toggleSkyAiChat() {
-            const win = document.getElementById('skyair-ai-window');
-            if (!win) return;
-            const willOpen = win.classList.contains('hidden');
-            win.classList.toggle('hidden');
+        function toggleSkyAiChatWindow(forceState) {
+            const panel = document.getElementById('skyai-chat-panel');
+            if (!panel) return;
+            const willOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
             if (willOpen) {
-                if (!skyAiInitialized) {
-                    resetSkyAiChat();
-                    skyAiInitialized = true;
+                const box = document.getElementById('skyai-messages-box');
+                if (box && box.children.length === 0) {
+                    renderSkyAiWelcomeMessage();
                 }
-                setTimeout(() => document.getElementById('skyair-ai-input')?.focus(), 60);
+                setTimeout(() => document.getElementById('skyai-user-input')?.focus(), 60);
             }
         }
 
-        function resetSkyAiChat() {
-            skyMatePaxDraft = { active: false, step: 0, routeOrigin: '', routeDest: '', name: '', phone: '', email: '' };
-            clearTimeout(skyMateFollowUpTimer);
-            const box = document.getElementById('skyair-ai-messages');
-            if (!box) return;
-            box.innerHTML = '';
-            appendSkyAiBotMessage(
-                `Namaste! 😊 Main <strong>SkyMate AI</strong> hoon (Trusted Travel Portal <strong>Since 2017</strong>).<br>Main aapki <strong>Hindi, English, Gujarati, Bengali, Punjabi, Marathi, Tamil, Telugu</strong> aur anya bhashaon me madad kar sakta hoon:<br>• <strong>Smart Flight Search &amp; Fare Comparison</strong><br>• <strong>Passenger Details Collection &amp; Voice Booking</strong><br>• <strong>Auto Quotation (PDF), UPI Payment &amp; PNR Tracking</strong><br>• <strong>2017 se SkyAir ke Bharose aur Offers ki Jankari</strong>`,
-                [
-                    { label: '🌟 Why Book on SkyAir?', action: 'WHY_SKYAIR' },
-                    { label: '✈️ Smart Flight + Pax', action: 'START_PAX_FLOW' },
-                    { label: '📊 Compare Fares', action: 'COMPARE_FARES' },
-                    { label: '📄 Auto PDF Quote', action: 'GEN_PDF_QUOTE' },
-                    { label: '💳 Payment & UTR', action: 'SHOW_UPI' }
-                ]
-            );
+        function clearSkyAiChatHistory() {
+            skyAiConversationHistory = [];
+            skyAiGuidedState = null;
+            const box = document.getElementById('skyai-messages-box');
+            if (box) box.innerHTML = '';
+            renderSkyAiWelcomeMessage();
+        }
+
+        function renderSkyAiWelcomeMessage() {
+            const welcomeHtml = `
+                <div class="space-y-1.5">
+                    <p class="font-extrabold text-slate-900">Namaste! Main <strong>SkyMate AI</strong> hoon ✈️</p>
+                    <p class="text-slate-600 leading-relaxed">Main aapki flight search, instant booking, fare comparison, PNR check aur PDF quotation mein madad kar sakta hoon. Aap Hindi, Hinglish ya English mein pooch sakte hain:</p>
+                    <ul class="text-[11px] text-slate-700 space-y-0.5 pl-3 list-disc">
+                        <li><em>"Kal Delhi se Mumbai ki sabse sasti flight dikhao"</em></li>
+                        <li><em>"2 adults ke liye DEL se BLR book karo"</em></li>
+                        <li><em>"Mera PNR ZG18VD check karo"</em></li>
+                    </ul>
+                </div>
+            `;
+            appendSkyAiBotMessage(welcomeHtml, [
+                { label: "🔍 Search DEL → BOM", prompt: "Show flights from DEL to BOM" },
+                { label: "🧳 Start Booking Assistant", action: "START_PAX_FLOW" },
+                { label: "🔔 Set Fare Alert", action: "SET_PRICE_ALERT" }
+            ]);
         }
 
         function appendSkyAiUserMessage(text) {
-            const box = document.getElementById('skyair-ai-messages');
+            const box = document.getElementById('skyai-messages-box');
             if (!box) return;
-            const div = document.createElement('div');
-            div.className = 'flex justify-end';
-            div.innerHTML = `<div class="bg-[#001b94] text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] shadow-xs font-medium">${escapeHtmlText(text)}</div>`;
-            box.appendChild(div);
+            const row = document.createElement('div');
+            row.className = 'flex justify-end';
+            row.innerHTML = `
+                <div class="max-w-[82%] bg-[#001b94] text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 shadow-xs leading-relaxed font-medium">
+                    ${escapeHtmlText(text)}
+                </div>
+            `;
+            box.appendChild(row);
             box.scrollTop = box.scrollHeight;
         }
 
-        function appendSkyAiBotMessage(htmlContent, actionButtons = []) {
-            const box = document.getElementById('skyair-ai-messages');
+        function appendSkyAiBotMessage(innerHtml, actionChips = []) {
+            const box = document.getElementById('skyai-messages-box');
             if (!box) return;
-            const wrap = document.createElement('div');
-            wrap.className = 'flex flex-col items-start gap-1.5';
-            const bubble = document.createElement('div');
-            bubble.className = 'bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[92%] shadow-2xs space-y-1.5';
-            bubble.innerHTML = htmlContent;
-            wrap.appendChild(bubble);
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-2';
+            const chipsHtml = actionChips.length > 0
+                ? `<div class="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+                    ${actionChips.map((c, i) => `
+                        <button type="button" data-chip-idx="${i}"
+                            class="skyai-inline-chip text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-[#001b94] border border-blue-200 px-2.5 py-1 rounded-full transition">
+                            ${escapeHtmlText(c.label)}
+                        </button>
+                    `).join('')}
+                   </div>`
+                : '';
 
-            if (Array.isArray(actionButtons) && actionButtons.length > 0) {
-                const btnRow = document.createElement('div');
-                btnRow.className = 'flex flex-wrap gap-1.5 pl-1';
-                actionButtons.forEach(btn => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'text-[11px] font-extrabold bg-blue-50 hover:bg-blue-100 text-[#001b94] border border-blue-200 px-2.5 py-1 rounded-lg transition';
-                    b.textContent = btn.label;
-                    b.onclick = () => executeSkyAiAction(btn);
-                    btnRow.appendChild(b);
-                });
-                wrap.appendChild(btnRow);
+            row.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-sky-100 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="10" y="12" width="44" height="40" rx="20" fill="#e0f2fe" stroke="#001b94" stroke-width="3"/>
+                        <rect x="16" y="21" width="32" height="22" rx="11" fill="#0f172a"/>
+                        <circle cx="24.5" cy="30.5" r="3.5" fill="#38bdf8"/>
+                        <circle cx="25.5" cy="29.3" r="1.2" fill="#fff"/>
+                        <circle cx="39.5" cy="30.5" r="3.5" fill="#38bdf8"/>
+                        <circle cx="40.5" cy="29.3" r="1.2" fill="#fff"/>
+                        <path d="M28.5 35.5C29.8 37.8 34.2 37.8 35.5 35.5" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="max-w-[85%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-xs leading-relaxed">
+                    ${innerHtml}
+                    ${chipsHtml}
+                </div>
+            `;
+            box.appendChild(row);
+
+            row.querySelectorAll('.skyai-inline-chip').forEach((btn) => {
+                const idx = Number(btn.getAttribute('data-chip-idx'));
+                const chip = actionChips[idx];
+                if (!chip) return;
+                btn.addEventListener('click', () => handleSkyAiChipClick(chip));
+            });
+
+            box.scrollTop = box.scrollHeight;
+            return row;
+        }
+
+        function escapeHtmlText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatMarkdownLite(text) {
+            let safe = escapeHtmlText(text);
+            safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            safe = safe.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            safe = safe.replace(/\n/g, '<br>');
+            return safe;
+        }
+
+        function handleSkyAiChipClick(chip) {
+            if (chip.action === 'START_PAX_FLOW') {
+                startSkyAiGuidedBookingFlow();
+            } else if (chip.action === 'SET_PRICE_ALERT') {
+                createSkyAiPriceAlertFromCurrent();
+            } else if (chip.action === 'GEN_PDF_QUOTE') {
+                generateSkyAiPdfQuotation();
+            } else if (chip.action === 'OPEN_PNR') {
+                openMyBookingsModal();
+            } else if (chip.action === 'SELECT_FLIGHT' && chip.flightId) {
+                selectFlightForBooking(chip.flightId);
+                toggleSkyAiChatWindow(false);
+            } else if (chip.prompt) {
+                triggerSkyAiQuickPrompt(chip.prompt);
             }
-
-            box.appendChild(wrap);
-            box.scrollTop = box.scrollHeight;
         }
 
-        // Feature 9: Voice Booking via Browser SpeechRecognition
-        function startSkyMateVoiceBooking() {
-            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const micBtn = document.getElementById('skymate-voice-btn');
-            if (!SpeechRec) {
-                appendSkyAiBotMessage('Voice Booking ke liye Chrome ya Edge browser ka upyog karein, ya neeche apna route/sawaal type karein (jaise: <em>Delhi se Mumbai ticket book karo</em>).');
+        function triggerSkyAiQuickPrompt(promptText) {
+            const input = document.getElementById('skyai-user-input');
+            if (input) input.value = promptText;
+            processSkyAiUserMessage(promptText);
+        }
+
+        function handleSkyAiFormSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('skyai-user-input');
+            const text = (input?.value || '').trim();
+            if (!text) return;
+            input.value = '';
+            processSkyAiUserMessage(text);
+        }
+
+        // Feature 13: Voice Input (Web Speech API - Hindi + English)
+        function toggleSkyAiVoiceInput() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const voiceBtn = document.getElementById('skyai-voice-btn');
+            if (!SpeechRecognition) {
+                showToast('Voice input is not supported in this browser. Please type your message.', 'error');
                 return;
             }
-            const langMap = {
-                HI: 'hi-IN', EN: 'en-IN', GU: 'gu-IN', BN: 'bn-IN',
-                PA: 'pa-IN', MR: 'mr-IN', TA: 'ta-IN', TE: 'te-IN', AUTO: 'hi-IN'
-            };
-            const recognition = new SpeechRec();
-            recognition.lang = langMap[skyMatePreferredLang] || 'hi-IN';
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-
-            if (micBtn) {
-                micBtn.classList.add('bg-rose-600', 'text-white', 'skymate-mic-pulse');
-                micBtn.classList.remove('bg-sky-50', 'text-[#001b94]');
+            if (skyAiIsListening && skyAiVoiceRecognition) {
+                skyAiVoiceRecognition.stop();
+                return;
             }
-            showToast('🎙️ SkyMate Voice Listening... Bolein (e.g. DEL to BOM)', 'info');
+            skyAiVoiceRecognition = new SpeechRecognition();
+            skyAiVoiceRecognition.lang = 'en-IN';
+            skyAiVoiceRecognition.interimResults = false;
+            skyAiVoiceRecognition.maxAlternatives = 1;
 
-            recognition.onresult = (event) => {
+            skyAiVoiceRecognition.onstart = () => {
+                skyAiIsListening = true;
+                if (voiceBtn) voiceBtn.className = 'w-9 h-9 rounded-xl bg-rose-600 text-white animate-pulse flex items-center justify-center shrink-0';
+                showToast('Listening... Speak your flight route or query.', 'info');
+            };
+            skyAiVoiceRecognition.onresult = (event) => {
                 const spoken = event.results?.[0]?.[0]?.transcript || '';
                 if (spoken) {
-                    const inp = document.getElementById('skyair-ai-input');
-                    if (inp) inp.value = spoken;
-                    handleSkyAiSubmit(new Event('submit'));
+                    processSkyAiUserMessage(spoken);
                 }
             };
-            recognition.onerror = () => {
-                showToast('Voice clear nahi sunai di, kripya dubara try karein ya type karein.', 'error');
+            skyAiVoiceRecognition.onerror = () => {
+                showToast('Could not recognize voice. Please try again.', 'error');
             };
-            recognition.onend = () => {
-                if (micBtn) {
-                    micBtn.classList.remove('bg-rose-600', 'text-white', 'skymate-mic-pulse');
-                    micBtn.classList.add('bg-sky-50', 'text-[#001b94]');
-                }
+            skyAiVoiceRecognition.onend = () => {
+                skyAiIsListening = false;
+                if (voiceBtn) voiceBtn.className = 'w-9 h-9 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#001b94] flex items-center justify-center shrink-0 transition';
             };
-            recognition.start();
+            skyAiVoiceRecognition.start();
         }
 
-        // Feature 11: Auto Quotation (PDF) Printable Generator
-        function generateAutoQuotationPdf() {
-            const originCode = currentSearchParams?.origin || 'DEL';
-            const destCode = currentSearchParams?.destination || 'CCU';
-            const origObj = INDIAN_AIRPORTS.find(a => a.code === originCode) || { code: originCode, city: originCode };
-            const destObj = INDIAN_AIRPORTS.find(a => a.code === destCode) || { code: destCode, city: destCode };
-            const travelDate = currentSearchParams?.date || '2027-01-09';
-            const paxText = formatTravellersBadgeText();
-            const discPct = adminSettings.discountPercent || 35;
-            const promo = adminSettings.promoCode || 'SKY35';
-            const upi = adminSettings.upiId || 'skyair@upi';
-
-            let baseSample = selectedFlight ? selectedFlight.totalPerAdult : 4850;
+        // Feature 3: Guided Step-by-Step Passenger Collection & Form Auto-Fill
+        function startSkyAiGuidedBookingFlow() {
             if (!selectedFlight && currentFlights.length > 0) {
-                baseSample = Math.min(...currentFlights.map(f => f.totalPerAdult));
+                selectedFlight = currentFlights[0];
             }
-            const grossTotal = Math.round(baseSample * getEquivalentFareMultiplier());
-            const discAmt = Math.round((grossTotal * discPct) / 100);
-            const netFare = Math.max(0, grossTotal - discAmt);
-            const quoteNo = 'SQT-' + String(Date.now()).slice(-6);
-
-            const win = window.open('', '_blank', 'width=820,height=900');
-            if (!win) {
-                showToast('Popup blocked! Allow popups to download Quotation PDF.', 'error');
+            if (!selectedFlight) {
+                appendSkyAiBotMessage(
+                    'Pehle koi flight search karein (jaise <strong>"DEL to BOM"</strong>), phir main aapki passenger details auto-fill karke checkout tak le jaunga!',
+                    [{ label: '✈️ Search DEL → BOM', prompt: 'Show flights DEL to BOM' }]
+                );
                 return;
             }
-            win.document.write(`<!DOCTYPE html><html><head><title>SkyAir Quotation ${quoteNo}</title>
-            <style>
-                body{font-family:Arial,sans-serif;padding:32px;color:#0f172a;max-width:740px;margin:auto}
-                .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #001b94;padding-bottom:14px}
-                .brand{font-size:26px;font-weight:900;color:#001b94}
-                .badge{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
-                .box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin-top:18px}
-                table{width:100%;border-collapse:collapse;margin-top:12px}
-                th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
-                th{background:#f1f5f9;color:#001b94}
-                .tot{font-size:18px;font-weight:900;color:#001b94}
-                .btn{margin-top:20px;background:#001b94;color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:700;cursor:pointer}
-                @media print{.btn{display:none}}
-            </style></head><body>
-            <div class="hdr">
-                <div><div class="brand">SkyAir India</div><div style="font-size:12px;color:#475569">Serving Flyers Since 2017 • flyskyair.shop</div></div>
-                <div style="text-align:right"><span class="badge">OFFICIAL FARE QUOTATION</span><div style="font-size:12px;margin-top:6px">Quote ID: <strong>${quoteNo}</strong></div></div>
-            </div>
-            <div class="box">
-                <h3 style="margin:0 0 8px 0;color:#001b94">Itinerary &amp; Passenger Summary</h3>
-                <p style="margin:4px 0;font-size:13px"><strong>Route:</strong> ${origObj.city} (${origObj.code}) → ${destObj.city} (${destObj.code})</p>
-                <p style="margin:4px 0;font-size:13px"><strong>Travel Date:</strong> ${travelDate} | <strong>Travellers:</strong> ${paxText}</p>
-                ${skyMatePaxDraft.name ? `<p style="margin:4px 0;font-size:13px"><strong>Lead Passenger:</strong> ${skyMatePaxDraft.name} (${skyMatePaxDraft.phone || ''})</p>` : ''}
-                <p style="margin:4px 0;font-size:13px"><strong>Baggage Included:</strong> 15 KG Check-in + 7 KG Cabin Bag</p>
-            </div>
-            <table>
-                <tr><th>Fare Component</th><th style="text-align:right">Amount (INR)</th></tr>
-                <tr><td>Standard Airline Gross Fare (${paxText})</td><td style="text-align:right">₹${grossTotal.toLocaleString('en-IN')}</td></tr>
-                <tr><td>SkyAir Instant Promo Discount (${promo} - ${discPct}% OFF)</td><td style="text-align:right;color:#059669">- ₹${discAmt.toLocaleString('en-IN')}</td></tr>
-                <tr><td>UPI Convenience Fee</td><td style="text-align:right;color:#059669">₹0 (FREE)</td></tr>
-                <tr><td class="tot">Net Payable Quotation Fare</td><td class="tot" style="text-align:right">₹${netFare.toLocaleString('en-IN')}</td></tr>
-            </table>
-            <div class="box" style="background:#f8fafc">
-                <p style="margin:0;font-size:12px"><strong>Instant Booking &amp; UPI Verification:</strong> Pay via UPI ID <strong>${upi}</strong> on SkyAir Checkout and submit your 12-digit UTR number for confirmed PNR E-Ticket issuance.</p>
-            </div>
-            <button class="btn" onclick="window.print()">Print / Save Quotation as PDF</button>
-            </body></html>`);
-            win.document.close();
+            const totalPax = getTotalTravellersCount();
+            skyAiGuidedState = {
+                step: 'ASK_PAX',
+                paxIndex: 0,
+                totalPax,
+                collectedPax: [],
+                phone: '',
+                email: ''
+            };
+            appendSkyAiBotMessage(
+                `Chaliye <strong>${selectedFlight.airline} ${selectedFlight.flightNumber}</strong> (${selectedFlight.originCode} → ${selectedFlight.destCode}) book karte hain!<br><br>
+                <strong>Passenger 1 of ${totalPax}</strong> ka naam, gender aur DOB bhejein:<br>
+                <span class="text-[11px] text-slate-500">Example: <code>Rahul Sharma, Male, 15/08/1995</code></span>`
+            );
         }
 
-        function executeSkyAiAction(btn) {
-            if (!btn) return;
-            if (btn.action === 'WHY_SKYAIR') {
-                sendSkyAiQuickPrompt('Why should I book from SkyAir website?');
-            } else if (btn.action === 'START_PAX_FLOW') {
-                skyMatePaxDraft = { active: true, step: 1, routeOrigin: '', routeDest: '', name: '', phone: '', email: '' };
-                appendSkyAiBotMessage(
-                    '<strong>Smart Flight + Passenger Collection Shuru!</strong><br>Step 1/4: Kripya apna <strong>From aur To city</strong> likhein (jaise: <em>DEL to BOM</em> ya <em>Indore to Delhi</em>), ya neeche se route chunein:',
-                    [
-                        { label: 'DEL → BOM', action: 'ROUTE_SEARCH', origin: 'DEL', dest: 'BOM' },
-                        { label: 'DEL → BLR', action: 'ROUTE_SEARCH', origin: 'DEL', dest: 'BLR' },
-                        { label: 'BOM → GOI', action: 'ROUTE_SEARCH', origin: 'BOM', dest: 'GOI' },
-                        { label: 'DEL → CCU', action: 'ROUTE_SEARCH', origin: 'DEL', dest: 'CCU' }
-                    ]
-                );
-            } else if (btn.action === 'ROUTE_SEARCH') {
-                toggleSkyAiChat();
-                quickSelectRoute(btn.origin, btn.dest);
-                showToast(`SkyMate AI: Loading live flights ${btn.origin} → ${btn.dest}`, 'info');
-                // Feature 17: Automatic follow-up reminder if user hasn't completed checkout
-                clearTimeout(skyMateFollowUpTimer);
-                skyMateFollowUpTimer = setTimeout(() => {
-                    if (activeAppView !== 'TICKET') {
-                        showToast('💡 SkyMate AI Tip: Use code ' + adminSettings.promoCode + ' for ' + adminSettings.discountPercent + '% OFF!', 'info');
-                    }
-                }, 45000);
-            } else if (btn.action === 'COMPARE_FARES') {
-                sendSkyAiQuickPrompt('Compare flight prices & fare intelligence');
-            } else if (btn.action === 'GEN_PDF_QUOTE') {
-                generateAutoQuotationPdf();
-                appendSkyAiBotMessage('📄 Aapka <strong>Auto Quotation (PDF)</strong> naye window me khul gaya hai! Wahan se aap seedha <strong>Print / Save as PDF</strong> kar sakte hain.');
-            } else if (btn.action === 'SHOW_UPI') {
-                const upi = adminSettings.upiId || 'skyair@upi';
-                appendSkyAiBotMessage(
-                    `<strong>Payment Tracking &amp; UPI Details:</strong><br>• Merchant UPI ID: <strong class="text-[#001b94] font-mono select-all">${escapeHtmlText(upi)}</strong><br>• Payment karne ke baad apna <strong>12-digit UTR number</strong> yahin chat me bhejein ya Checkout Page 5 par submit karein.<br>• Admin verify karte hi aapka <strong>CONFIRMED PNR E-Ticket</strong> unlock ho jayega!`,
-                    [
-                        { label: '📋 Copy UPI ID', action: 'COPY_UPI' },
-                        { label: '📲 WhatsApp Support', action: 'OPEN_HELP' }
-                    ]
-                );
-            } else if (btn.action === 'COPY_UPI') {
-                copyMerchantUpi();
-            } else if (btn.action === 'OPEN_PNR') {
-                toggleSkyAiChat();
-                openMyBookingsModal();
-            } else if (btn.action === 'OPEN_HELP') {
-                toggleSkyAiChat();
-                openHelpModal();
-            } else if (btn.action === 'OPEN_ADMIN_PANEL') {
-                toggleSkyAiChat();
-                openAdminLoginModal();
-            } else if (btn.action === 'SUBMIT_UTR_DIRECT' && btn.utr) {
-                const utrInput = document.getElementById('utr-number-input');
-                if (utrInput) {
-                    utrInput.value = btn.utr;
-                    const rec = submitUtrForVerification(false);
-                    if (rec) {
-                        appendSkyAiBotMessage(
-                            `✅ UTR <strong>${escapeHtmlText(btn.utr)}</strong> record ho gaya hai (Ref PNR: <strong>${escapeHtmlText(rec.pnr)}</strong>).<br>Admin confirmation ke liye WhatsApp alert bhejein:`,
-                            [{ label: '📲 Notify Admin on WhatsApp', action: 'OPEN_WA_URL', url: buildWhatsAppUtrNotificationUrl(rec) }]
-                        );
-                        return;
-                    }
-                }
-                const waText = encodeURIComponent(`Namaste SkyAir Admin, maine payment kar diya hai.\nUTR Number: ${btn.utr}\nKripya verify karke PNR confirm karein.`);
-                window.open(`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${waText}`, '_blank', 'noopener,noreferrer');
-            } else if (btn.action === 'OPEN_WA_URL' && btn.url) {
-                window.open(btn.url, '_blank', 'noopener,noreferrer');
+        function handleSkyAiGuidedStep(userText) {
+            const state = skyAiGuidedState;
+            if (!state) return false;
+
+            if (/^(cancel|stop|exit|band karo)$/i.test(userText.trim())) {
+                skyAiGuidedState = null;
+                appendSkyAiBotMessage('Guided booking assistant cancel kar diya gaya hai. Aap koi bhi aur sawaal pooch sakte hain.');
+                return true;
             }
-        }
 
-        function findAirportByText(token) {
-            const clean = String(token || '').trim().toLowerCase();
-            if (!clean) return null;
-            const byCode = INDIAN_AIRPORTS.find(a => a.code.toLowerCase() === clean);
-            if (byCode) return byCode;
-            return INDIAN_AIRPORTS.find(a =>
-                a.city.toLowerCase() === clean ||
-                a.city.toLowerCase().startsWith(clean) ||
-                clean.includes(a.city.toLowerCase())
-            ) || null;
-        }
+            if (state.step === 'ASK_PAX') {
+                const parts = userText.split(',').map(s => s.trim()).filter(Boolean);
+                const fullName = parts[0] || userText.trim();
+                const gender = /female|woman|girl|ms|mrs/i.test(userText) ? 'Female' : 'Male';
+                const dobMatch = userText.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+                const dob = dobMatch ? dobMatch[0] : '15/08/1995';
 
-        function extractRouteFromMessage(msg) {
-            const normalized = msg.replace(/→|->|—|-/g, ' to ');
-            const patterns = [
-                /\b([a-zA-Z]{3,18})\s+(?:to|se|thi|theke|ton|pasun|irunthu|nundi)\s+([a-zA-Z]{3,18})\b/i,
-                /\bfrom\s+([a-zA-Z]{3,18})\s+to\s+([a-zA-Z]{3,18})\b/i
-            ];
-            for (const rx of patterns) {
-                const m = normalized.match(rx);
-                if (m) {
-                    const orig = findAirportByText(m[1]);
-                    const dest = findAirportByText(m[2]);
-                    if (orig && dest && orig.code !== dest.code) {
-                        return { origin: orig, destination: dest };
-                    }
+                state.collectedPax.push({ name: fullName, gender, dob });
+                state.paxIndex += 1;
+
+                if (state.paxIndex < state.totalPax) {
+                    appendSkyAiBotMessage(
+                        `✓ Passenger ${state.paxIndex} (<strong>${escapeHtmlText(fullName)}</strong>) saved!<br>Ab <strong>Passenger ${state.paxIndex + 1} of ${state.totalPax}</strong> ka naam, gender aur DOB likhein:`
+                    );
+                } else {
+                    state.step = 'ASK_CONTACT';
+                    appendSkyAiBotMessage(
+                        `Sabhi passengers ki details save ho gayi hain! Ab apna <strong>10-digit Mobile Number</strong> aur <strong>Email ID</strong> bhejein:<br>
+                        <span class="text-[11px] text-slate-500">Example: <code>9876543210, rahul@gmail.com</code></span>`
+                    );
                 }
+                return true;
+            }
+
+            if (state.step === 'ASK_CONTACT') {
+                const phoneMatch = userText.match(/\b[6-9]\d{9}\b/);
+                const emailMatch = userText.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+                if (!phoneMatch || !emailMatch) {
+                    appendSkyAiBotMessage('Kripya sahi 10-digit mobile number aur valid email dono bhejein (e.g. <code>9876543210, name@gmail.com</code>).');
+                    return true;
+                }
+                state.phone = phoneMatch[0];
+                state.email = emailMatch[0];
+
+                // Auto-fill checkout wizard & navigate directly to Add-ons / Seat Selection
+                proceedWithSelectedFlightsToWizard(selectedReturnFlight || null);
+                state.collectedPax.forEach((p, idx) => {
+                    const i = idx + 1;
+                    const nameParts = p.name.split(/\s+/);
+                    const first = nameParts[0] || p.name;
+                    const last = nameParts.slice(1).join(' ') || 'Kumar';
+                    const fEl = document.querySelector(`input[name="pax_first_${i}"]`);
+                    const lEl = document.querySelector(`input[name="pax_last_${i}"]`);
+                    const dEl = document.querySelector(`input[name="pax_dob_${i}"]`);
+                    const gEl = document.querySelector(`input[name="pax_gender_${i}"][value="${p.gender}"]`);
+                    if (fEl) fEl.value = first;
+                    if (lEl) lEl.value = last;
+                    if (dEl) dEl.value = p.dob;
+                    if (gEl) gEl.checked = true;
+                });
+                const phoneEl = document.getElementById('contact-phone');
+                const emailEl = document.getElementById('contact-email');
+                if (phoneEl) phoneEl.value = state.phone;
+                if (emailEl) emailEl.value = state.email;
+                captureStep2Passengers();
+                goToWizardStep(4);
+
+                skyAiGuidedState = null;
+                appendSkyAiBotMessage(
+                    `🎉 <strong>Form Auto-Fill Complete!</strong> Maine passenger aur contact details bhar di hain aur aapko <strong>Page 4 (Seat Selection)</strong> par pahuncha diya hai. Ab apni pasand ki seat chunein aur UPI se pay karein!`
+                );
+                return true;
+            }
+            return false;
+        }
+
+        // Feature 12: Price Drop Alerts
+        function createSkyAiPriceAlertFromCurrent() {
+            const origin = currentSearchParams.origin || 'DEL';
+            const dest = currentSearchParams.destination || 'BOM';
+            const date = currentSearchParams.date || '2027-01-09';
+            const discMult = (100 - adminSettings.discountPercent) / 100;
+            const lowestNow = currentFlights.length > 0
+                ? Math.min(...currentFlights.map(f => Math.round(f.totalPerAdult * discMult)))
+                : 3499;
+            const targetPrice = Math.max(1499, lowestNow - 300);
+
+            const alertObj = {
+                id: 'ALT-' + Date.now(),
+                route: `${origin} → ${dest}`,
+                date,
+                currentLowest: lowestNow,
+                targetPrice,
+                createdAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+            };
+            skyAiPriceAlerts.unshift(alertObj);
+            localStorage.setItem('skyair_ai_price_alerts', JSON.stringify(skyAiPriceAlerts.slice(0, 10)));
+
+            appendSkyAiBotMessage(
+                `🔔 <strong>Fare Drop Alert Set!</strong><br>
+                Route: <strong>${alertObj.route}</strong> (${formatShortDateNoYear(date)})<br>
+                Current Lowest: <strong>₹${lowestNow.toLocaleString('en-IN')}</strong><br>
+                Target Alert Fare: <strong class="text-emerald-700">₹${targetPrice.toLocaleString('en-IN')}</strong><br>
+                <span class="text-[11px] text-slate-500">Jaise hi fare ₹${targetPrice.toLocaleString('en-IN')} ya usse kam hoga, hum aapko notify karenge.</span>`
+            );
+        }
+
+        // Feature 11: Instant Printable / Downloadable PDF Fare Quotation
+        function generateSkyAiPdfQuotation() {
+            const originObj = INDIAN_AIRPORTS.find(a => a.code === currentSearchParams.origin) || { code: 'DEL', city: 'New Delhi' };
+            const destObj = INDIAN_AIRPORTS.find(a => a.code === currentSearchParams.destination) || { code: 'BOM', city: 'Mumbai' };
+            const discMult = (100 - adminSettings.discountPercent) / 100;
+            const flightsToQuote = (currentFlights.length > 0 ? currentFlights : []).slice(0, 4);
+
+            const quoteWindow = window.open('', '_blank', 'width=820,height=900');
+            if (!quoteWindow) {
+                showToast('Popup blocked! Please allow popups to download PDF Quotation.', 'error');
+                return;
+            }
+            const rowsHtml = flightsToQuote.length > 0
+                ? flightsToQuote.map(f => {
+                    const net = Math.round(f.totalPerAdult * discMult);
+                    return `<tr>
+                        <td style="padding:10px;border:1px solid #cbd5e1;"><strong>${f.airline}</strong> (${f.flightNumber})</td>
+                        <td style="padding:10px;border:1px solid #cbd5e1;">${f.departureTime} - ${f.arrivalTime}</td>
+                        <td style="padding:10px;border:1px solid #cbd5e1;">${f.durationText} (${f.stops})</td>
+                        <td style="padding:10px;border:1px solid #cbd5e1;text-decoration:line-through;color:#64748b;">₹${f.totalPerAdult.toLocaleString('en-IN')}</td>
+                        <td style="padding:10px;border:1px solid #cbd5e1;font-weight:800;color:#001b94;">₹${net.toLocaleString('en-IN')}</td>
+                    </tr>`;
+                }).join('')
+                : `<tr><td colspan="5" style="padding:12px;border:1px solid #cbd5e1;">Estimated Lowest Fare: ₹3,499 onwards with code ${adminSettings.promoCode}</td></tr>`;
+
+            quoteWindow.document.write(`
+                <!DOCTYPE html>
+                <html><head><title>SkyAir Fare Quotation - ${originObj.code} to ${destObj.code}</title>
+                <style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th{background:#001b94;color:#fff;padding:10px;text-align:left}</style>
+                </head><body>
+                <h1 style="color:#001b94;margin:0;">SkyAir India — Official Fare Quotation</h1>
+                <p style="color:#475569;font-size:13px;">Generated on ${new Date().toLocaleString('en-IN')} • Promo Code Applied: <strong>${adminSettings.promoCode} (${adminSettings.discountPercent}% OFF)</strong></p>
+                <hr/>
+                <p><strong>Route:</strong> ${originObj.city} (${originObj.code}) → ${destObj.city} (${destObj.code})</p>
+                <p><strong>Travel Date:</strong> ${formatReadableDate(currentSearchParams.date)} • <strong>Travellers:</strong> ${formatTravellersBadgeText()}</p>
+                <table>
+                    <thead><tr><th>Airline & Flight</th><th>Timing</th><th>Duration</th><th>Regular Fare</th><th>SkyAir Net Fare</th></tr></thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+                <p style="margin-top:20px;font-size:12px;color:#64748b;">*Includes 7kg Cabin + 15kg Check-in Baggage. Fares subject to live seat availability at flyskyair.shop.</p>
+                <script>window.onload=function(){window.print();}<\/script>
+                </body></html>
+            `);
+            quoteWindow.document.close();
+
+            appendSkyAiBotMessage('📄 <strong>Official PDF Fare Quotation</strong> naye window mein khul gaya hai — wahan se aap <strong>Save as PDF</strong> ya Print kar sakte hain!');
+        }
+
+        // Feature 10: Local Airport Name / City / IATA Code Resolver
+        function resolveAirportCodeFromText(text) {
+            const lower = text.toLowerCase();
+            // Direct IATA code match
+            for (const ap of INDIAN_AIRPORTS) {
+                const codeRegex = new RegExp(`\\b${ap.code.toLowerCase()}\\b`);
+                if (codeRegex.test(lower)) return ap.code;
+            }
+            // City / alias match
+            const aliases = {
+                'delhi': 'DEL', 'new delhi': 'DEL', 'mumbai': 'BOM', 'bombay': 'BOM',
+                'bangalore': 'BLR', 'bengaluru': 'BLR', 'kolkata': 'CCU', 'calcutta': 'CCU',
+                'hyderabad': 'HYD', 'chennai': 'MAA', 'madras': 'MAA', 'ahmedabad': 'AMD',
+                'pune': 'PNQ', 'goa': 'GOI', 'jaipur': 'JAI', 'lucknow': 'LKO',
+                'kochi': 'COK', 'cochin': 'COK', 'guwahati': 'GAU', 'patna': 'PAT',
+                'varanasi': 'VNS', 'banaras': 'VNS', 'indore': 'IDR', 'bhopal': 'BHO',
+                'gwalior': 'GWL', 'jabalpur': 'JLR', 'raipur': 'RPR', 'chandigarh': 'IXC',
+                'amritsar': 'ATQ', 'srinagar': 'SXR', 'kashmir': 'SXR', 'leh': 'IXL',
+                'dehradun': 'DED', 'udaipur': 'UDR', 'jodhpur': 'JDH', 'surat': 'STV',
+                'nagpur': 'NAG', 'shirdi': 'SAG', 'ayodhya': 'AYJ', 'ranchi': 'IXR',
+                'bhubaneswar': 'BBI', 'port blair': 'IXZ', 'andaman': 'IXZ',
+                'dubai': 'DXB', 'abu dhabi': 'AUH', 'sharjah': 'SHJ', 'doha': 'DOH',
+                'riyadh': 'RUH', 'jeddah': 'JED', 'dammam': 'DMM', 'muscat': 'MCT',
+                'kuwait': 'KWI', 'bahrain': 'BAH', 'singapore': 'SIN', 'bangkok': 'BKK',
+                'phuket': 'HKT', 'kuala lumpur': 'KUL', 'malaysia': 'KUL', 'bali': 'DPS',
+                'hong kong': 'HKG', 'vietnam': 'SGN', 'ho chi minh': 'SGN', 'hanoi': 'HAN',
+                'kathmandu': 'KTM', 'nepal': 'KTM', 'colombo': 'CMB', 'sri lanka': 'CMB',
+                'maldives': 'MLE', 'male': 'MLE', 'london': 'LHR', 'uk': 'LHR',
+                'frankfurt': 'FRA', 'paris': 'CDG', 'amsterdam': 'AMS', 'toronto': 'YYZ',
+                'vancouver': 'YVR', 'canada': 'YYZ', 'new york': 'JFK', 'usa': 'JFK',
+                'san francisco': 'SFO', 'chicago': 'ORD', 'sydney': 'SYD', 'melbourne': 'MEL'
+            };
+            for (const [cityName, code] of Object.entries(aliases)) {
+                if (lower.includes(cityName)) return code;
             }
             return null;
         }
 
-        function sendSkyAiQuickPrompt(promptText) {
-            const input = document.getElementById('skyair-ai-input');
-            if (input) input.value = promptText;
-            handleSkyAiSubmit(new Event('submit'));
+        function extractSearchIntentFromNaturalText(text) {
+            const lower = text.toLowerCase();
+            // Pattern: "<origin> to <dest>" or "<origin> se <dest>"
+            const routeMatch = text.match(/([a-zA-Z\s]{3,22})\s+(?:to|se|->|→)\s+([a-zA-Z\s]{3,22})/i);
+            let originCode = null;
+            let destCode = null;
+
+            if (routeMatch) {
+                originCode = resolveAirportCodeFromText(routeMatch[1]);
+                destCode = resolveAirportCodeFromText(routeMatch[2]);
+            }
+            if (!originCode || !destCode) {
+                // Scan all airport codes/cities in order of appearance
+                const found = [];
+                INDIAN_AIRPORTS.forEach(ap => {
+                    const idxCity = lower.indexOf(ap.city.toLowerCase().split(' ')[0]);
+                    const idxCode = lower.search(new RegExp(`\\b${ap.code.toLowerCase()}\\b`));
+                    const pos = idxCity !== -1 ? idxCity : idxCode;
+                    if (pos !== -1 && ap.city.split(' ')[0].length >= 3) {
+                        found.push({ code: ap.code, pos });
+                    }
+                });
+                found.sort((a, b) => a.pos - b.pos);
+                const uniqueCodes = [...new Set(found.map(f => f.code))];
+                if (uniqueCodes.length >= 2) {
+                    originCode = originCode || uniqueCodes[0];
+                    destCode = destCode || uniqueCodes[1];
+                }
+            }
+
+            // Parse date (YYYY-MM-DD or "tomorrow" / "kal")
+            let dateStr = null;
+            const isoMatch = text.match(/\b(202\d-\d{2}-\d{2})\b/);
+            if (isoMatch) {
+                dateStr = isoMatch[1];
+            } else if (/\b(tomorrow|kal)\b/i.test(lower)) {
+                const d = new Date();
+                d.setDate(d.getDate() + 1);
+                dateStr = d.toISOString().slice(0, 10);
+            }
+
+            // Parse passengers count
+            const paxMatch = lower.match(/\b([1-9])\s*(?:adult|adults|pax|passenger|log|logo)\b/);
+            const adultsCount = paxMatch ? parseInt(paxMatch[1], 10) : null;
+
+            return { originCode, destCode, dateStr, adultsCount };
         }
 
-        async function handleSkyAiSubmit(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            const input = document.getElementById('skyair-ai-input');
-            const userMsg = (input?.value || '').trim();
-            if (!userMsg) return;
-            input.value = '';
+        function buildCurrentPortalContextForAi() {
+            const discMult = (100 - adminSettings.discountPercent) / 100;
+            const topFlights = (currentFlights || []).slice(0, 6).map(f => ({
+                id: f.id,
+                airline: f.airline,
+                flightNumber: f.flightNumber,
+                route: `${f.originCode}->${f.destCode}`,
+                date: f.date,
+                dep: f.departureTime,
+                arr: f.arrivalTime,
+                duration: f.durationText,
+                stops: f.stops,
+                regularFareInr: f.totalPerAdult,
+                discountedFareInr: Math.round(f.totalPerAdult * discMult)
+            }));
 
+            return {
+                portalName: 'SkyAir India (flyskyair.shop)',
+                activePromoCode: adminSettings.promoCode,
+                activeDiscountPercent: adminSettings.discountPercent,
+                merchantUpi: adminSettings.upiId,
+                currentSearch: currentSearchParams,
+                selectedFlight: selectedFlight ? {
+                    airline: selectedFlight.airline,
+                    flightNumber: selectedFlight.flightNumber,
+                    route: `${selectedFlight.originCode}->${selectedFlight.destCode}`,
+                    date: selectedFlight.date,
+                    dep: selectedFlight.departureTime,
+                    arr: selectedFlight.arrivalTime,
+                    farePerAdult: selectedFlight.totalPerAdult
+                } : null,
+                availableFlights: topFlights,
+                recentBookingsCount: (JSON.parse(localStorage.getItem('skyair_bookings') || '[]')).length,
+                policies: {
+                    cabinBaggage: '7 kg (115 cm L+W+H)',
+                    checkinBaggage: '15 kg domestic free allowance',
+                    seatPricing: 'Window seats (A & F) ₹200; Middle & Aisle seats (B, C, D, E) ₹0 Free',
+                    addons: 'GoFlex ₹900/pax (Meal + Priority + Window benefit), GoLite ₹500/pax (Priority Check-in)',
+                    paymentMethod: 'UPI Only (GPay, PhonePe, Paytm, BHIM) with 12-digit UTR verification'
+                }
+            };
+        }
+
+        async function processSkyAiUserMessage(userMsg) {
             appendSkyAiUserMessage(userMsg);
-            const lang = detectUserLanguage(userMsg);
+
+            // 1. Handle active guided passenger collection flow
+            if (skyAiGuidedState && handleSkyAiGuidedStep(userMsg)) {
+                return;
+            }
+
             const lower = userMsg.toLowerCase();
 
-            // Feature 3: Guided Passenger Details Collection Flow inside SkyMate AI
-            if (skyMatePaxDraft.active && !/(cancel|stop|band|exit|reset)/i.test(lower)) {
-                if (skyMatePaxDraft.step === 1) {
-                    const rt = extractRouteFromMessage(userMsg);
-                    if (rt) {
-                        skyMatePaxDraft.routeOrigin = rt.origin.code;
-                        skyMatePaxDraft.routeDest = rt.destination.code;
-                        skyMatePaxDraft.step = 2;
-                        appendSkyAiBotMessage(`✅ Route set: <strong>${rt.origin.city} (${rt.origin.code}) → ${rt.destination.city} (${rt.destination.code})</strong>.<br>Step 2/4: Kripya <strong>Passenger ka Full Name</strong> likhein (e.g. <em>Rahul Sharma</em>):`);
-                        return;
-                    }
-                } else if (skyMatePaxDraft.step === 2) {
-                    skyMatePaxDraft.name = userMsg;
-                    skyMatePaxDraft.step = 3;
-                    appendSkyAiBotMessage(`✅ Passenger Name: <strong>${escapeHtmlText(skyMatePaxDraft.name)}</strong>.<br>Step 3/4: Ab <strong>10-digit Mobile Number</strong> likhein:`);
-                    return;
-                } else if (skyMatePaxDraft.step === 3) {
-                    const digits = userMsg.replace(/\D/g, '').slice(-10);
-                    if (digits.length === 10) {
-                        skyMatePaxDraft.phone = digits;
-                        skyMatePaxDraft.step = 4;
-                        appendSkyAiBotMessage(`✅ Mobile: <strong>+91-${digits}</strong>.<br>Step 4/4: Ab apna <strong>Email ID</strong> likhein (jahan E-Ticket chahiye):`);
-                        return;
-                    } else {
-                        appendSkyAiBotMessage('Kripya sahi <strong>10-digit mobile number</strong> likhein:');
-                        return;
-                    }
-                } else if (skyMatePaxDraft.step === 4) {
-                    skyMatePaxDraft.email = userMsg;
-                    skyMatePaxDraft.active = false;
-                    // Auto-fill checkout fields if available
-                    const phoneInp = document.getElementById('contact-phone');
-                    const emailInp = document.getElementById('contact-email');
-                    if (phoneInp) phoneInp.value = skyMatePaxDraft.phone;
-                    if (emailInp) emailInp.value = skyMatePaxDraft.email;
-
+            // 2. Check if user entered an actual 6-character PNR code (must contain at least one digit, excluding generic words like TICKET/FLIGHT)
+            const pnrCandidates = userMsg.toUpperCase().match(/\b[A-Z0-9]{6}\b/g) || [];
+            const excludedWords = new Set(['TICKET', 'FLIGHT', 'CANCEL', 'REFUND', 'STATUS', 'BOOKED', 'AMOUNT', 'PLEASE', 'VERIFY', 'NUMBER', 'ONLINE', 'SEARCH', 'RETURN', 'INDIGO']);
+            const pnrCodeFound = pnrCandidates.find(tok => !excludedWords.has(tok) && /\d/.test(tok));
+            if (pnrCodeFound) {
+                const pnrMatch = [pnrCodeFound];
+                const code = pnrMatch[0];
+                const bookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+                const found = bookings.find(b => (b.pnr || '').toUpperCase() === code) ||
+                              (verifiedUtrList.find(r => (r.pnr || '').toUpperCase() === code)?.bookingData);
+                if (found) {
+                    const isConf = found.status === 'CONFIRMED';
                     appendSkyAiBotMessage(
-                        `🎉 <strong>Passenger Details Saved!</strong><br>• Route: <strong>${skyMatePaxDraft.routeOrigin} → ${skyMatePaxDraft.routeDest}</strong><br>• Name: <strong>${escapeHtmlText(skyMatePaxDraft.name)}</strong><br>• Mobile: <strong>${skyMatePaxDraft.phone}</strong> | Email: <strong>${escapeHtmlText(skyMatePaxDraft.email)}</strong><br><br>Ab aap live flights dekh sakte hain ya PDF Quotation download kar sakte hain:`,
-                        [
-                            { label: `✈️ View Flights (${skyMatePaxDraft.routeOrigin} → ${skyMatePaxDraft.routeDest})`, action: 'ROUTE_SEARCH', origin: skyMatePaxDraft.routeOrigin, dest: skyMatePaxDraft.routeDest },
-                            { label: '📄 Download PDF Quote', action: 'GEN_PDF_QUOTE' }
-                        ]
+                        `🎫 <strong>PNR Found: ${found.pnr}</strong><br>
+                        Status: <span class="font-extrabold ${isConf ? 'text-emerald-700' : 'text-amber-700'}">${isConf ? 'CONFIRMED' : 'PENDING ADMIN VERIFICATION'}</span><br>
+                        Route: <strong>${found.flight?.originCode} → ${found.flight?.destCode}</strong> (${found.flight?.date})<br>
+                        Passenger: ${found.passengers?.[0]?.name || 'Passenger'} • Paid: ₹${Number(found.totalPaid || 0).toLocaleString('en-IN')}`,
+                        [{ label: '📄 Open Full E-Ticket', action: 'OPEN_PNR' }]
                     );
                     return;
                 }
             }
 
-            // 1. Check if user entered a UTR directly in chat (Payment Tracking + Auto Confirmation Check)
-            const utrMatch = userMsg.toUpperCase().match(/\b[A-Z0-9]{10,22}\b/);
-            if (utrMatch && /\d{6,}/.test(utrMatch[0]) && (lower.includes('utr') || lower.includes('payment') || lower.includes('paid') || lower.includes('confirm') || /^\d{10,16}$/.test(userMsg.trim()))) {
-                const utrVal = utrMatch[0];
-                const existing = verifiedUtrList.find(r => r.utr === utrVal);
-                if (existing) {
-                    const isConf = existing.status === 'CONFIRMED';
-                    appendSkyAiBotMessage(
-                        getLocalizedWrap(lang,
-                            `<strong>Payment &amp; UTR Tracking:</strong> UTR <strong>${escapeHtmlText(utrVal)}</strong> ka status <strong>${isConf ? 'CONFIRMED ✅ (PNR: ' + escapeHtmlText(existing.pnr) + ')' : 'PENDING ADMIN VERIFICATION ⏳ (Ref PNR: ' + escapeHtmlText(existing.pnr) + ')'}</strong> hai.`,
-                            `<strong>Payment &amp; UTR Tracking:</strong> Status for UTR <strong>${escapeHtmlText(utrVal)}</strong> is <strong>${isConf ? 'CONFIRMED ✅ (PNR: ' + escapeHtmlText(existing.pnr) + ')' : 'PENDING ADMIN VERIFICATION ⏳ (Ref PNR: ' + escapeHtmlText(existing.pnr) + ')'}</strong>.`
-                        ),
-                        [{ label: '🎫 Open E-Ticket / PNR', action: 'OPEN_PNR' }]
-                    );
-                    return;
+            // 3. Check PDF Quotation intent (Feature 11)
+            if (lower.includes('pdf') || lower.includes('quotation') || lower.includes('quote')) {
+                generateSkyAiPdfQuotation();
+                return;
+            }
+
+            // 4. Check Price Alert intent (Feature 12)
+            if (lower.includes('alert') || lower.includes('notify me') || lower.includes('price drop')) {
+                createSkyAiPriceAlertFromCurrent();
+                return;
+            }
+
+            // 5. Check Guided Auto-Fill Booking intent (Feature 3)
+            if (lower.includes('auto-fill') || lower.includes('autofill') || lower.includes('fill passenger')) {
+                startSkyAiGuidedBookingFlow();
+                return;
+            }
+
+            // 6. Check Natural Language Flight Search Intent (Feature 1 & 2)
+            const intent = extractSearchIntentFromNaturalText(userMsg);
+            if (intent.originCode && intent.destCode && intent.originCode !== intent.destCode) {
+                setSelectedAirport('origin', intent.originCode);
+                setSelectedAirport('destination', intent.destCode);
+                if (intent.dateStr) {
+                    document.getElementById('departure-date').value = intent.dateStr;
+                    currentSearchParams.date = intent.dateStr;
                 }
-                appendSkyAiBotMessage(
-                    getLocalizedWrap(lang,
-                        `Aapka UTR <strong>${escapeHtmlText(utrVal)}</strong> mil gaya hai. Kya main ise submit karke Admin confirmation ke liye bhej doon?`,
-                        `I received your UTR <strong>${escapeHtmlText(utrVal)}</strong>. Would you like me to submit it and notify Admin for PNR confirmation?`
-                    ),
-                    [
-                        { label: `✅ Submit UTR ${utrVal}`, action: 'SUBMIT_UTR_DIRECT', utr: utrVal },
-                        { label: '📋 Copy Merchant UPI', action: 'COPY_UPI' }
-                    ]
-                );
-                return;
-            }
-
-            // 2. Check if user entered a 6-character PNR lookup (Feature 14: PNR Status Checking)
-            const pnrMatch = userMsg.toUpperCase().match(/\b[A-Z0-9]{6}\b/);
-            if (pnrMatch && (lower.includes('pnr') || lower.includes('status') || lower.includes('ticket') || /^[A-Z0-9]{6}$/i.test(userMsg.trim()))) {
-                const pnrCode = pnrMatch[0];
-                const foundLocal = verifiedUtrList.find(r => r.pnr && r.pnr.toUpperCase() === pnrCode);
-                if (foundLocal) {
-                    const isConf = foundLocal.status === 'CONFIRMED';
-                    appendSkyAiBotMessage(
-                        getLocalizedWrap(lang,
-                            `PNR <strong>${escapeHtmlText(pnrCode)}</strong> ka status <strong>${isConf ? 'CONFIRMED ✅' : 'PENDING ADMIN VERIFICATION ⏳'}</strong> hai (${escapeHtmlText(foundLocal.route || '')}).`,
-                            `PNR <strong>${escapeHtmlText(pnrCode)}</strong> is currently <strong>${isConf ? 'CONFIRMED ✅' : 'PENDING ADMIN VERIFICATION ⏳'}</strong> (${escapeHtmlText(foundLocal.route || '')}).`
-                        ),
-                        [{ label: '🎫 View E-Ticket', action: 'OPEN_PNR' }]
-                    );
-                    return;
+                if (intent.adultsCount) {
+                    currentSearchParams.adults = intent.adultsCount;
+                    updateTravellersSummaryUI();
                 }
-                appendSkyAiBotMessage(
-                    getLocalizedWrap(lang,
-                        `PNR <strong>${escapeHtmlText(pnrCode)}</strong> ka live status check karne ke liye neeche button par click karein:`,
-                        `Click below to check live status for PNR <strong>${escapeHtmlText(pnrCode)}</strong>:`
-                    ),
-                    [{ label: `🔍 Check PNR ${pnrCode}`, action: 'OPEN_PNR' }]
+                currentSearchParams.origin = intent.originCode;
+                currentSearchParams.destination = intent.destCode;
+
+                const searchingCard = appendSkyAiBotMessage(
+                    `<i class="fa-solid fa-circle-notch fa-spin text-[#001b94] mr-1"></i> Searching live flights for <strong>${intent.originCode} → ${intent.destCode}</strong> (${formatShortDateNoYear(currentSearchParams.date)})...`
                 );
+
+                openResultsPageView();
+                await performFlightSearch();
+                searchingCard?.remove();
+
+                if (currentFlights.length > 0) {
+                    const discMult = (100 - adminSettings.discountPercent) / 100;
+                    const sorted = [...currentFlights].sort((a, b) => a.totalPerAdult - b.totalPerAdult);
+                    const top3 = sorted.slice(0, 3);
+                    const listHtml = top3.map((f, idx) => {
+                        const net = Math.round(f.totalPerAdult * discMult);
+                        return `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 mt-1.5 flex items-center justify-between gap-2">
+                            <div>
+                                <p class="font-extrabold text-slate-900">${idx + 1}. ${f.airline} ${f.flightNumber}</p>
+                                <p class="text-[11px] text-slate-500">${f.departureTime} → ${f.arrivalTime} • ${f.stops}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-black text-[#001b94]">₹${net.toLocaleString('en-IN')}</p>
+                                <p class="text-[10px] text-emerald-700 font-bold">${adminSettings.discountPercent}% OFF</p>
+                            </div>
+                        </div>`;
+                    }).join('');
+
+                    const actionChips = top3.map((f, idx) => ({
+                        label: `Book #${idx + 1} (${f.flightNumber})`,
+                        action: 'SELECT_FLIGHT',
+                        flightId: f.id
+                    }));
+                    actionChips.push({ label: '📄 PDF Quote', action: 'GEN_PDF_QUOTE' });
+
+                    appendSkyAiBotMessage(
+                        `✅ <strong>${currentFlights.length} Live Flights</strong> mil gayi hain (${intent.originCode} → ${intent.destCode}):${listHtml}`,
+                        actionChips
+                    );
+                } else {
+                    appendSkyAiBotMessage(`Is route (${intent.originCode} → ${intent.destCode}) par abhi koi direct flight available nahi hai. Kripya doosri date try karein.`);
+                }
                 return;
             }
 
-            // 3. Check if user typed a short direct route command like "DEL to BOM" or "Delhi se Mumbai"
-            const routeFound = userMsg.trim().split(/\s+/).length <= 4 ? extractRouteFromMessage(userMsg) : null;
-            if (routeFound) {
-                appendSkyAiBotMessage(
-                    getLocalizedWrap(lang,
-                        `Badhiya! Main <strong>${escapeHtmlText(routeFound.origin.city)} (${routeFound.origin.code}) → ${escapeHtmlText(routeFound.destination.city)} (${routeFound.destination.code})</strong> ke live fares aur ${adminSettings.discountPercent}% OFF deals khol raha hoon:`,
-                        `Great! Click below to load live flights &amp; ${adminSettings.discountPercent}% OFF deals from <strong>${escapeHtmlText(routeFound.origin.city)} (${routeFound.origin.code}) → ${escapeHtmlText(routeFound.destination.city)} (${routeFound.destination.code})</strong>:`
-                    ),
-                    [
-                        { label: `✈️ Search ${routeFound.origin.code} → ${routeFound.destination.code}`, action: 'ROUTE_SEARCH', origin: routeFound.origin.code, dest: routeFound.destination.code },
-                        { label: '📄 Get PDF Quote', action: 'GEN_PDF_QUOTE' }
-                    ]
-                );
-                return;
-            }
-
-            const upiId = adminSettings.upiId || 'skyair@upi';
-            const promoCode = adminSettings.promoCode || 'SKY35';
-            const discPct = adminSettings.discountPercent || 35;
-
-            // 4. Direct Gemini AI API Call via Cloudflare Worker (/gemini)
-            const loadingMsgId = "skymate-typing-" + Date.now();
-            const boxEl = document.getElementById("skyair-ai-messages");
-            if (boxEl) {
-                const typingWrap = document.createElement("div");
-                typingWrap.id = loadingMsgId;
-                typingWrap.className = "flex flex-col items-start gap-1.5";
-                typingWrap.innerHTML = `<div class="bg-white border border-slate-200 text-slate-600 rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[92%] shadow-2xs flex items-center gap-2"><i class="fa-solid fa-circle-notch fa-spin text-[#001b94]"></i><span>SkyMate AI soch raha hai...</span></div>`;
-                boxEl.appendChild(typingWrap);
-                boxEl.scrollTop = boxEl.scrollHeight;
+            // 7. Call Gemini AI via Cloudflare Worker (/ai-chat) for Smart Q&A, Fare Advice, Baggage & Multilingual Support
+            const loadingMsgId = 'skyai-typing-' + Date.now();
+            const box = document.getElementById('skyai-messages-box');
+            if (box) {
+                const typingRow = document.createElement('div');
+                typingRow.id = loadingMsgId;
+                typingRow.className = 'flex items-center gap-2 text-slate-500 text-[11px]';
+                typingRow.innerHTML = `<div class="w-7 h-7 rounded-xl bg-blue-100 text-[#001b94] flex items-center justify-center"><i class="fa-solid fa-robot text-[11px]"></i></div>
+                    <div class="bg-white border border-slate-200 rounded-2xl px-3.5 py-2"><i class="fa-solid fa-ellipsis fa-beat mr-1 text-[#001b94]"></i> SkyMate AI thinking...</div>`;
+                box.appendChild(typingRow);
+                box.scrollTop = box.scrollHeight;
             }
 
             try {
-                const langNames = {
-                    HI: "Hindi / Hinglish",
-                    EN: "English",
-                    GU: "Gujarati",
-                    BN: "Bengali",
-                    PA: "Punjabi",
-                    MR: "Marathi",
-                    TA: "Tamil",
-                    TE: "Telugu"
-                };
-                const targetLangLabel = langNames[lang] || "the same language and script as the user";
-                const totalConfirmed = verifiedUtrList.filter(r => r.status === 'CONFIRMED').length;
-                const totalPending = verifiedUtrList.filter(r => r.status !== 'CONFIRMED').length;
-
-                const systemContext = [
-                    "You are SkyMate AI, the friendly, smart travel assistant for SkyAir India (flyskyair.shop), a trusted Indian flight booking website operating since 2017 (12,400+ verified bookings, 4.8 star rating).",
-                    "Never mention Gemini, Google, or any third-party AI model name; always identify strictly as SkyMate AI.",
-                    `Reply naturally in ${targetLangLabel}, strictly matching the user's language and script (e.g. Hinglish/Roman Hindi if user writes in Hinglish, Devanagari if user writes in Devanagari, English if English).`,
-                    `SkyAir Live Offers & Rules: Promo code ${promoCode} gives ${discPct}% OFF, FLY40 gives 40% OFF, Merchant UPI ID is ${upiId}, Zero convenience fee on UPI, Child (2-11 yrs) 25% fare discount, Senior Citizen (60+ yrs) 10% extra benefit.`,
-                    `Baggage & Seats: 15 kg Check-in + 7 kg Cabin bag free. Window seats (A & F) Rs 200; Middle & Aisle seats (B, C, D, E) FREE. GoFlex add-on Rs 900 (Meal + Priority), GoLite Rs 500 (Priority).`,
-                    `Booking & Refund Policy: Pay via UPI and submit 12-digit UTR for admin PNR confirmation. Cancellation/reschedule at least 3 hours before departure; refunds credited to original UPI/bank in 3-5 working days.`,
-                    `Current Device Booking Stats: Confirmed=${totalConfirmed}, Pending UTR=${totalPending}.`,
-                    "Keep answers helpful, clear, accurate, and formatted cleanly with short bullet points or line breaks.",
-                    `User message: ${userMsg}`
-                ].join("\n");
-
-                const geminiRes = await fetch(`${WORKER_API_URL}/gemini`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                skyAiConversationHistory.push({ role: 'user', text: userMsg });
+                const resp = await fetch(SKYAI_CHAT_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        prompt: systemContext,
-                        model: "gemini-3.5-flash-lite"
+                        message: userMsg,
+                        history: skyAiConversationHistory.slice(-8),
+                        context: buildCurrentPortalContextForAi()
                     })
                 });
+                const rawText = await resp.text();
+                let data = {};
+                try { data = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
 
-                const rawResponseText = await geminiRes.text();
                 document.getElementById(loadingMsgId)?.remove();
 
-                let geminiData = {};
-                try {
-                    geminiData = rawResponseText ? JSON.parse(rawResponseText) : {};
-                } catch (_) {
-                    throw new Error(`Invalid JSON from Worker (HTTP ${geminiRes.status}): ${rawResponseText.slice(0, 120)}`);
+                if (!resp.ok || !data.reply) {
+                    const errDetail = data.error || `HTTP ${resp.status}`;
+                    throw new Error(errDetail);
                 }
 
-                if (!geminiRes.ok) {
-                    const apiErrMsg = geminiData?.error?.message || geminiData?.error || `HTTP ${geminiRes.status}`;
-                    throw new Error(apiErrMsg);
+                skyAiConversationHistory.push({ role: 'model', text: data.reply });
+
+                const suggestedChips = [];
+                if (currentFlights.length > 0) {
+                    suggestedChips.push({ label: '🧳 Auto-Fill Pax', action: 'START_PAX_FLOW' });
+                    suggestedChips.push({ label: '📄 PDF Quote', action: 'GEN_PDF_QUOTE' });
+                } else {
+                    suggestedChips.push({ label: '✈️ Search DEL → BOM', prompt: 'Show flights DEL to BOM' });
                 }
+                suggestedChips.push({ label: '🔔 Fare Alert', action: 'SET_PRICE_ALERT' });
 
-                const aiText = (
-                    geminiData?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") ||
-                    geminiData?.reply ||
-                    geminiData?.text ||
-                    ""
-                ).trim();
-
-                if (!aiText) {
-                    throw new Error("Empty response received from Gemini API.");
-                }
-
-                const formattedHtml = escapeHtmlText(aiText)
-                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                    .replace(/^\s*[\*\-]\s+/gm, "• ")
-                    .replace(/\n/g, "<br>");
-
-                appendSkyAiBotMessage(formattedHtml, [
-                    { label: "✈️ Book + Pax Details", action: "START_PAX_FLOW" },
-                    { label: "📄 PDF Quote", action: "GEN_PDF_QUOTE" },
-                    { label: "🎫 Check PNR", action: "OPEN_PNR" }
-                ]);
-                return;
+                appendSkyAiBotMessage(formatMarkdownLite(data.reply), suggestedChips);
             } catch (geminiErr) {
                 document.getElementById(loadingMsgId)?.remove();
                 console.error("SkyMate AI Error:", geminiErr);
                 appendSkyAiBotMessage(
-                    `<span class="text-rose-700 font-bold">⚠️ AI Connection Notice:</span> ${escapeHtmlText(geminiErr.message || "Unable to reach AI server")}<br><span class="text-[11px] text-slate-600">Check karein ki Cloudflare Worker mein <strong>GEMINI_API_KEY</strong> secret save aur deploy ho chuka hai.</span>`,
+                    `<span class="text-amber-700 font-bold">⏳ SkyMate AI Busy:</span> Abhi server par thoda traffic zyada hai. Kripya 5 second baad apna sawaal dobara bhejein ya neeche diye gaye quick options use karein.`,
                     [
                         { label: "✈️ Book + Pax Details", action: "START_PAX_FLOW" },
                         { label: "📄 PDF Quote", action: "GEN_PDF_QUOTE" },
@@ -5211,5 +5231,4 @@
         }
     </script>
 </body>
-
 </html>
