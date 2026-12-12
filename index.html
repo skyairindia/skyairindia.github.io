@@ -1691,6 +1691,9 @@
                     <button type="button" id="adm-nav-searches" onclick="switchAdminSection('searches')" class="admin-nav-btn">
                         <i class="fa-solid fa-magnifying-glass"></i><span>Flight Search History</span>
                     </button>
+                    <button type="button" id="adm-nav-theme" onclick="switchAdminSection('theme')" class="admin-nav-btn">
+                        <i class="fa-solid fa-palette"></i><span>Theme &amp; Colors</span>
+                    </button>
                     <button type="button" id="adm-nav-settings" onclick="switchAdminSection('settings')" class="admin-nav-btn">
                         <i class="fa-solid fa-sliders"></i><span>Settings</span>
                     </button>
@@ -1760,6 +1763,10 @@
                                 <button type="button" onclick="switchAdminSection('searches')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
                                     <p class="font-bold text-[#081B33]"><i class="fa-solid fa-magnifying-glass text-amber-600 mr-1.5"></i> Recent Flight Searches</p>
                                     <p class="text-slate-500 mt-1">Inspect latest 20 genuine customer route searches.</p>
+                                </button>
+                                <button type="button" onclick="switchAdminSection('theme')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
+                                    <p class="font-bold text-[#081B33]"><i class="fa-solid fa-palette text-purple-600 mr-1.5"></i> Theme &amp; Colors</p>
+                                    <p class="text-slate-500 mt-1">Customize website theme colors, presets &amp; font size.</p>
                                 </button>
                             </div>
                         </div>
@@ -1894,30 +1901,13 @@
                         </div>
                     </section>
 
-                    <!-- SECTION 7: SETTINGS -->
-                    <section id="admin-sec-settings" class="hidden space-y-5">
+                    <!-- SECTION 7: THEME & COLORS (LIVE CUSTOMIZABLE) -->
+                    <section id="admin-sec-theme" class="hidden space-y-5">
                         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
-                            <h3 class="text-base font-bold text-[#081B33]">Discount, Offer Highlight, Merchant UPI &amp; Theme Settings</h3>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Default Discount % (0 - 90)</label>
-                                    <input type="number" id="admin-discount-percent" min="0" max="90" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Promo Code Label</label>
-                                    <input type="text" id="admin-promo-code-input" class="w-full uppercase bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Merchant UPI ID</label>
-                                    <input type="text" id="admin-upi-id-input" placeholder="example@okaxis" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
-                                </div>
-                            </div>
-
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Top UPI Offer Highlight Line (Editable)</label>
-                                <input type="text" id="admin-upi-highlight-input" placeholder="UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+                                <h3 class="text-base font-bold text-[#081B33]">Website Theme &amp; Color Customization</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Change website colors, apply official presets, or adjust font size scale.</p>
                             </div>
-
                             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
                                 <div class="flex items-center justify-between">
                                     <label class="text-xs font-extrabold text-slate-800">Website Font Size Scale (%)</label>
@@ -2023,6 +2013,40 @@
                                     <input type="checkbox" id="admin-use-custom-theme" class="w-4 h-4 rounded accent-[#087EBD]">
                                     <span>Activate Custom Theme Colors across Website Buttons &amp; Header</span>
                                 </label>
+                            </div>
+
+
+                            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                                <span id="admin-theme-save-msg" class="text-xs font-bold text-emerald-600 hidden">✓ Theme &amp; Colors saved!</span>
+                                <button type="button" onclick="saveAdminSettings()" class="ml-auto bg-[#081B33] hover:bg-[#087EBD] text-white font-bold px-6 py-2.5 rounded-xl text-sm transition">
+                                    Save Theme &amp; Colors
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 8: SETTINGS -->
+                    <section id="admin-sec-settings" class="hidden space-y-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
+                            <h3 class="text-base font-bold text-[#081B33]">Discount, Offer Highlight, Merchant UPI &amp; Theme Settings</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Default Discount % (0 - 90)</label>
+                                    <input type="number" id="admin-discount-percent" min="0" max="90" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Promo Code Label</label>
+                                    <input type="text" id="admin-promo-code-input" class="w-full uppercase bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Merchant UPI ID</label>
+                                    <input type="text" id="admin-upi-id-input" placeholder="example@okaxis" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Top UPI Offer Highlight Line (Editable)</label>
+                                <input type="text" id="admin-upi-highlight-input" placeholder="UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
                             </div>
 
                             <div class="flex items-center justify-between gap-3 pt-1">
@@ -3474,6 +3498,7 @@
                 refunds: 'Refund Management',
                 customers: 'Customer Management',
                 searches: 'Flight Search History',
+                theme: 'Theme & Colors',
                 settings: 'Settings'
             };
             Object.keys(titles).forEach(k => {
@@ -3651,7 +3676,8 @@
             applyAdminSettingsToUI();
             if (currentFlights.length > 0) sortFlights('cheapest');
             if (selectedFlight) recalculateFareBreakdown();
-            document.getElementById('admin-save-msg').classList.remove('hidden');
+            document.getElementById('admin-save-msg')?.classList.remove('hidden');
+            document.getElementById('admin-theme-save-msg')?.classList.remove('hidden');
             showToast('Admin settings, theme colors & font size updated!', 'info');
         }
 
@@ -7011,15 +7037,17 @@
             <!-- Messages Container -->
             <div id="skymate-messages" class="p-4 space-y-3 overflow-y-auto flex-1 bg-slate-50/80 text-xs max-h-72">
                 <div class="bg-white border border-sky-100 rounded-2xl rounded-tl-sm p-3.5 text-slate-800 shadow-2xs leading-relaxed">
-                    Namaste! Main <strong>SkyMate AI</strong> hoon. Aap mujhse flight routes, baggage allowance, promo codes (<code class="text-[#087EBD] font-bold">SKY35</code> / <code class="text-[#087EBD] font-bold">FLY40</code>), ya PNR/UTR booking status ke baare mein pooch sakte hain!
+                    Namaste! Main <strong>SkyMate AI</strong> hoon — SkyAir India ka smart flight assistant. ✈️<br><br>
+                    Aap mujhse <strong>website ke baare me kuch bhi pooch sakte hain</strong> (offers, baggage, refund, GSTIN, My Booking) ya seedha <strong>flight search &amp; ticket book</strong> karwa sakte hain — jaise: <em>"Delhi se Mumbai kal ki flight book karo"</em>!
                 </div>
             </div>
 
             <!-- Quick Prompt Chips -->
             <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
-                <button type="button" onclick="sendQuickSkymatePrompt('DEL to BOM best flights & promo code?')" class="text-[11px] font-semibold bg-sky-50 text-[#081B33] px-3 py-1.5 rounded-full whitespace-nowrap border border-sky-200 hover:bg-sky-100 transition">DEL → BOM Fares</button>
-                <button type="button" onclick="sendQuickSkymatePrompt('Baggage allowance kitna hai?')" class="text-[11px] font-semibold bg-slate-50 text-slate-700 px-3 py-1.5 rounded-full whitespace-nowrap border border-slate-200 hover:bg-slate-100 transition">Baggage Rules</button>
-                <button type="button" onclick="sendQuickSkymatePrompt('UTR payment ke baad PNR kab milega?')" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-full whitespace-nowrap border border-emerald-200 hover:bg-emerald-100 transition">PNR &amp; UTR Help</button>
+                <button type="button" onclick="sendQuickSkymatePrompt('Delhi se Mumbai kal ki flight book karo')" class="text-[11px] font-semibold bg-sky-50 text-[#081B33] px-3 py-1.5 rounded-full whitespace-nowrap border border-sky-200 hover:bg-sky-100 transition">✈️ Book DEL → BOM</button>
+                <button type="button" onclick="sendQuickSkymatePrompt('SkyAir website ke offers aur promo codes kya hain?')" class="text-[11px] font-semibold bg-amber-50 text-amber-900 px-3 py-1.5 rounded-full whitespace-nowrap border border-amber-200 hover:bg-amber-100 transition">🏷️ Offers &amp; Codes</button>
+                <button type="button" onclick="sendQuickSkymatePrompt('My Booking aur Refund kaise check karun?')" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-full whitespace-nowrap border border-emerald-200 hover:bg-emerald-100 transition">🎫 My Booking / Refund</button>
+                <button type="button" onclick="sendQuickSkymatePrompt('Baggage allowance kitna hai?')" class="text-[11px] font-semibold bg-slate-50 text-slate-700 px-3 py-1.5 rounded-full whitespace-nowrap border border-slate-200 hover:bg-slate-100 transition">🧳 Baggage Rules</button>
             </div>
 
             <!-- Input Bar -->
@@ -7046,26 +7074,319 @@
             if (isHidden) setTimeout(() => document.getElementById('skymate-input')?.focus(), 50);
         }
 
-        function appendSkymateBubble(text, sender = 'bot') {
+        function appendSkymateBubble(text, sender = 'bot', actions = []) {
             const box = document.getElementById('skymate-messages');
             if (!box) return;
             const div = document.createElement('div');
             if (sender === 'user') {
-                div.className = 'ml-auto max-w-[82%] indigo-dark text-white rounded-2xl rounded-tr-sm p-3 shadow-2xs whitespace-pre-line';
+                div.className = 'ml-auto max-w-[82%] bg-[#081B33] text-white rounded-2xl rounded-tr-sm p-3 shadow-2xs whitespace-pre-line';
                 div.textContent = text;
             } else {
-                div.className = 'mr-auto max-w-[88%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm p-3 shadow-2xs whitespace-pre-line leading-relaxed';
-                div.textContent = text;
+                div.className = 'mr-auto max-w-[92%] bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm p-3 shadow-2xs whitespace-pre-line leading-relaxed';
+                const p = document.createElement('div');
+                p.textContent = text;
+                div.appendChild(p);
+                if (Array.isArray(actions) && actions.length > 0) {
+                    const btnWrap = document.createElement('div');
+                    btnWrap.className = 'mt-2.5 flex flex-wrap gap-1.5';
+                    actions.forEach(act => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = act.primary
+                            ? 'bg-[#087EBD] hover:bg-[#066699] text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition'
+                            : 'bg-slate-100 hover:bg-slate-200 text-[#081B33] border border-slate-200 font-bold px-3 py-1.5 rounded-lg text-[11px] transition';
+                        b.textContent = act.label;
+                        b.onclick = act.onClick;
+                        btnWrap.appendChild(b);
+                    });
+                    div.appendChild(btnWrap);
+                }
             }
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
             return div;
         }
 
+        function setSkymateBubbleContent(bubbleEl, text, actions = []) {
+            if (!bubbleEl) return;
+            bubbleEl.innerHTML = '';
+            const p = document.createElement('div');
+            p.textContent = text;
+            bubbleEl.appendChild(p);
+            if (Array.isArray(actions) && actions.length > 0) {
+                const btnWrap = document.createElement('div');
+                btnWrap.className = 'mt-2.5 flex flex-wrap gap-1.5';
+                actions.forEach(act => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = act.primary
+                        ? 'bg-[#087EBD] hover:bg-[#066699] text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition'
+                        : 'bg-slate-100 hover:bg-slate-200 text-[#081B33] border border-slate-200 font-bold px-3 py-1.5 rounded-lg text-[11px] transition';
+                    b.textContent = act.label;
+                    b.onclick = act.onClick;
+                    btnWrap.appendChild(b);
+                });
+                bubbleEl.appendChild(btnWrap);
+            }
+            const box = document.getElementById('skymate-messages');
+            if (box) box.scrollTop = box.scrollHeight;
+        }
+
         function sendQuickSkymatePrompt(promptText) {
             const input = document.getElementById('skymate-input');
             if (input) input.value = promptText;
             handleSkymateSubmit(new Event('submit'));
+        }
+
+        // ==================== SKYMATE AI: FLIGHT BOOKING & WEBSITE ASSISTANT ENGINE ====================
+        const SKYMATE_CITY_ALIASES = {
+            'delhi': 'DEL', 'new delhi': 'DEL', 'dilli': 'DEL',
+            'mumbai': 'BOM', 'bombay': 'BOM',
+            'bangalore': 'BLR', 'bengaluru': 'BLR', 'blr': 'BLR',
+            'kolkata': 'CCU', 'calcutta': 'CCU',
+            'hyderabad': 'HYD', 'chennai': 'MAA', 'madras': 'MAA',
+            'ahmedabad': 'AMD', 'pune': 'PNQ', 'goa': 'GOI',
+            'jaipur': 'JAI', 'lucknow': 'LKO', 'kochi': 'COK', 'cochin': 'COK',
+            'guwahati': 'GAU', 'patna': 'PAT', 'varanasi': 'VNS', 'banaras': 'VNS',
+            'indore': 'IDR', 'bhopal': 'BHO', 'gwalior': 'GWL', 'jabalpur': 'JLR',
+            'raipur': 'RPR', 'chandigarh': 'IXC', 'amritsar': 'ATQ', 'srinagar': 'SXR',
+            'dehradun': 'DED', 'udaipur': 'UDR', 'jodhpur': 'JDH', 'surat': 'STV',
+            'nagpur': 'NAG', 'ayodhya': 'AYJ', 'dubai': 'DXB', 'abu dhabi': 'AUH',
+            'doha': 'DOH', 'singapore': 'SIN', 'bangkok': 'BKK', 'london': 'LHR'
+        };
+
+        function parseAirportsFromMessage(msg) {
+            const lower = msg.toLowerCase();
+            const matches = [];
+            const seen = new Set();
+
+            // 1. Match explicit 3-letter IATA codes from INDIAN_AIRPORTS
+            const codeRegex = /\b([A-Z]{3})\b/g;
+            let m;
+            while ((m = codeRegex.exec(msg.toUpperCase())) !== null) {
+                const code = m[1];
+                if (!seen.has(code) && INDIAN_AIRPORTS.some(a => a.code === code)) {
+                    matches.push({ code, index: m.index });
+                    seen.add(code);
+                }
+            }
+
+            // 2. Match city names / aliases
+            Object.entries(SKYMATE_CITY_ALIASES).forEach(([alias, code]) => {
+                const idx = lower.indexOf(alias);
+                if (idx !== -1 && !seen.has(code)) {
+                    matches.push({ code, index: idx });
+                    seen.add(code);
+                }
+            });
+
+            // 3. Fallback scan INDIAN_AIRPORTS city names
+            INDIAN_AIRPORTS.forEach(a => {
+                const cityLow = a.city.toLowerCase().split('(')[0].trim();
+                const idx = lower.indexOf(cityLow);
+                if (cityLow.length >= 3 && idx !== -1 && !seen.has(a.code)) {
+                    matches.push({ code: a.code, index: idx });
+                    seen.add(a.code);
+                }
+            });
+
+            matches.sort((a, b) => a.index - b.index);
+            return matches.map(x => x.code);
+        }
+
+        function parseDateFromMessage(msg) {
+            const lower = msg.toLowerCase();
+            if (/\b(today|aaj)\b/.test(lower)) return getFutureDateIso(0);
+            if (/\b(tomorrow|kal)\b/.test(lower)) return getFutureDateIso(1);
+            if (/\b(parso|day after tomorrow)\b/.test(lower)) return getFutureDateIso(2);
+
+            // DD/MM/YYYY or DD-MM-YYYY
+            const dmy = /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/.exec(msg);
+            if (dmy) {
+                return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+            }
+
+            // DD Mon (e.g. 15 Dec or 20 January)
+            const months = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+            const dmText = /\b(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.exec(msg);
+            if (dmText) {
+                const day = String(dmText[1]).padStart(2, '0');
+                const monNum = months[dmText[2].toLowerCase().slice(0, 3)];
+                const now = new Date();
+                let year = now.getFullYear();
+                const candidate = new Date(year, monNum - 1, Number(day));
+                if (candidate < new Date(now.getFullYear(), now.getMonth(), now.getDate())) year += 1;
+                return `${year}-${String(monNum).padStart(2, '0')}-${day}`;
+            }
+            return null;
+        }
+
+        function skymateSelectFlightAndOpenWizard(flightId) {
+            selectFlightForBooking(flightId);
+            const win = document.getElementById('skymate-chat-window');
+            if (win && window.innerWidth < 768) toggleSkymateChat();
+            showToast('SkyMate AI ne aapki flight select kar di hai! Ab apni details fill karein.', 'info');
+        }
+
+        async function tryHandleSkymateLocalAction(userMsg, typingBubble) {
+            const lower = userMsg.toLowerCase();
+
+            // ACTION 1: User wants to select a flight from already loaded results
+            if (currentFlights.length > 0 && /(cheapest|sasta|sasti|first|1st|pehli|select|book this|book karo)/i.test(lower) && parseAirportsFromMessage(userMsg).length < 2) {
+                const sorted = sortAndFilterList(currentFlights);
+                const chosen = sorted[0];
+                if (chosen) {
+                    const disc = Math.round(chosen.totalPerAdult * ((100 - adminSettings.discountPercent) / 100));
+                    skymateSelectFlightAndOpenWizard(chosen.id);
+                    setSkymateBubbleContent(
+                        typingBubble,
+                        `Maine sabse sasti flight select kar di hai:
+✈️ ${chosen.airline} ${chosen.flightNumber}
+📍 ${chosen.originCode} (${chosen.departureTime}) → ${chosen.destCode} (${chosen.arrivalTime})
+💰 Est. Fare: ₹${disc.toLocaleString('en-IN')} (${adminSettings.promoCode} ke saath)
+
+Ab aap Step 1 par Fare Flexibility choose karke Continue par click karein!`,
+                        [{ label: 'Continue to Passenger Details →', primary: true, onClick: () => { if (currentWizardStep === 1) handleWizardNext(); } }]
+                    );
+                    return true;
+                }
+            }
+
+            // ACTION 2: User wants to search / book a flight with origin & destination
+            const airports = parseAirportsFromMessage(userMsg);
+            const isFlightIntent = airports.length >= 2 && (/(flight|ticket|book|fare|price|search|jana|jaana|chahiye|dikhao|batao|to|se|->|→)/i.test(lower) || airports.length === 2);
+            if (isFlightIntent && airports[0] !== airports[1]) {
+                const origin = airports[0];
+                const dest = airports[1];
+                const parsedDate = parseDateFromMessage(userMsg) || currentSearchParams.date || getFutureDateIso(2);
+                const isRoundTrip = /(round\s*trip|return|wapsi)/i.test(lower);
+
+                const adultMatch = /(\d+)\s*(adult|adults|log|pax|passenger|traveller)/i.exec(userMsg);
+                const childMatch = /(\d+)\s*(child|children|bacha|bachche)/i.exec(userMsg);
+                const seniorMatch = /(\d+)\s*(senior|seniors)/i.exec(userMsg);
+
+                setTripType(isRoundTrip ? 'ROUND_TRIP' : 'ONE_WAY');
+                setSelectedAirport('origin', origin);
+                setSelectedAirport('destination', dest);
+                document.getElementById('departure-date').value = parsedDate;
+                syncMinReturnDate();
+
+                if (adultMatch) currentSearchParams.adults = Math.max(1, Math.min(9, parseInt(adultMatch[1], 10)));
+                if (childMatch) currentSearchParams.children = Math.max(0, Math.min(5, parseInt(childMatch[1], 10)));
+                if (seniorMatch) currentSearchParams.seniors = Math.max(0, Math.min(5, parseInt(seniorMatch[1], 10)));
+                updateTravellersSummaryUI();
+
+                currentSearchParams.origin = origin;
+                currentSearchParams.destination = dest;
+                currentSearchParams.date = parsedDate;
+                currentSearchParams.tripType = isRoundTrip ? 'ROUND_TRIP' : 'ONE_WAY';
+
+                setSkymateBubbleContent(typingBubble, `✈️ ${origin} → ${dest} (${formatIsoToDdMmYyyy(parsedDate)}) ke liye live flights search kar raha hoon...`);
+                selectedFlight = null;
+                selectedReturnFlight = null;
+                activeLegTab = 'ONWARD';
+                openResultsPageView();
+                await performFlightSearch();
+
+                if (currentFlights.length > 0) {
+                    const topFlights = sortAndFilterList(currentFlights).slice(0, 3);
+                    const mult = (100 - adminSettings.discountPercent) / 100;
+                    const lines = topFlights.map((f, idx) =>
+                        `${idx + 1}. ${f.airline} ${f.flightNumber} • ${f.departureTime}→${f.arrivalTime} (${f.stops}) • ₹${Math.round(f.totalPerAdult * mult).toLocaleString('en-IN')}`
+                    ).join('\n');
+
+                    const actions = topFlights.map((f, idx) => ({
+                        label: `Book #${idx + 1} (${f.flightNumber})`,
+                        primary: idx === 0,
+                        onClick: () => skymateSelectFlightAndOpenWizard(f.id)
+                    }));
+
+                    setSkymateBubbleContent(
+                        typingBubble,
+                        `✅ ${origin} → ${dest} (${formatIsoToDdMmYyyy(parsedDate)}) par ${currentFlights.length} live flights mil gayi hain! Top options:
+
+${lines}
+
+Kisi bhi flight par tap karein — main booking start kar dunga:`,
+                        actions
+                    );
+                } else {
+                    setSkymateBubbleContent(typingBubble, `Is date (${formatIsoToDdMmYyyy(parsedDate)}) par ${origin} → ${dest} ke liye abhi koi flight available nahi mili. Kripya koi doosri date try karein.`);
+                }
+                return true;
+            }
+
+            // ACTION 3: Website-specific navigation & FAQs (My Booking, Refund, My Profile, Offers, GSTIN, Baggage, Payment/PNR, About SkyAir)
+            if (/(my booking|meri booking|pnr status|ticket dekhna|pending booking|upcoming booking)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `Aap apni sabhi Pending, Upcoming aur Completed bookings "My Booking" section me dekh sakte hain (verified account login ke saath). Niche button par click karein:`,
+                    [{ label: '🎫 Open My Booking', primary: true, onClick: () => { toggleSkymateChat(); openMyBookingsModal(); } }]
+                );
+                return true;
+            }
+            if (/(refund|cancel|cancellation|paisa wapas)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `SkyAir India par approved refunds 3 se 5 working days me original UPI account me credit hote hain. Apna active Refund Case Number aur status check karne ke liye niche click karein:`,
+                    [
+                        { label: '↩️ Check Refund Status', primary: true, onClick: () => { toggleSkymateChat(); openRefundModal(); } },
+                        { label: '📄 Refund Policy', primary: false, onClick: () => openPolicyModal('refund') }
+                    ]
+                );
+                return true;
+            }
+            if (/(login|sign in|signup|create account|my profile|account bana)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `Aap "My Profile" me jaakar apna naya account bana sakte hain ya login kar sakte hain (Remember Me ke saath safe persistent login available hai):`,
+                    [{ label: '👤 Open My Profile', primary: true, onClick: () => { toggleSkymateChat(); openMyProfileModal(); } }]
+                );
+                return true;
+            }
+            if (/(promo|coupon|offer|discount|code|upi)/i.test(lower) && !/(utr|pnr)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `🏷️ SkyAir India Verified Offers:
+• ${adminSettings.promoCode}: Flat ${adminSettings.discountPercent}% OFF
+• SKY35: Flat 35% OFF
+• FLY40: Flat 40% OFF
+• Zero Convenience Fee on UPI (PhonePe, Paytm, GPay & UPI QR)!
+• Children (2-11 yrs): 25% OFF • Senior Citizens (60+): 10% OFF.`
+                );
+                return true;
+            }
+            if (/(baggage|luggage|bag|kg|cabin|check-in)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `🧳 SkyAir India Domestic Baggage Allowance:
+• Cabin Bag: 7 kg (1 hand bag)
+• Check-in Bag: 15 kg included free
+• Extra Baggage Pre-book: +5 kg (₹950/pax) ya +10 kg (₹1,750/pax) booking ke Step 1 par add kar sakte hain.`
+                );
+                return true;
+            }
+            if (/(gst|gstin|company|about skyair|website ke bare|skyair kya hai|genuine|real|trust|dgca|iata)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `✈️ SkyAir India (flyskyair.shop) ek IATA & DGCA Compliant online flight booking portal hai.
+• GSTIN: 29AABCS3895B1Z8
+• Airlines: IndiGo, Air India, Akasa Air, SpiceJet, Air India Express & international partners
+• Features: Live GDS fares, Zero UPI convenience fee, instant QR & PDF417 E-Ticket, aur 24/7 WhatsApp support (support@flyskyair.shop).`,
+                    [{ label: '💬 24x7 WhatsApp Help', primary: false, onClick: () => openHelpModal() }]
+                );
+                return true;
+            }
+            if (/(utr|payment ke baad|pnr kab)/i.test(lower)) {
+                setSkymateBubbleContent(
+                    typingBubble,
+                    `💳 UPI payment karne ke baad apna 12-digit UTR number submit karein. Bank verification complete hote hi aapka confirmed E-Ticket (PNR + QR + PDF download) screen par automatically show ho jayega aur My Booking me save rahega.`,
+                    [{ label: '💬 WhatsApp Support', primary: false, onClick: () => openHelpModal() }]
+                );
+                return true;
+            }
+
+            return false;
         }
 
         async function handleSkymateSubmit(e) {
@@ -7080,9 +7401,16 @@
             const typingBubble = appendSkymateBubble('SkyMate soch raha hai...', 'bot');
             if (sendBtn) sendBtn.disabled = true;
 
-            const routeContext = `${currentSearchParams?.origin || 'DEL'} -> ${currentSearchParams?.destination || 'CCU'} on ${currentSearchParams?.date || ''} (${formatTravellersBadgeText()})`;
-
             try {
+                // First check if this is a direct booking/search action or instant website FAQ
+                const handledLocally = await tryHandleSkymateLocalAction(userMsg, typingBubble);
+                if (handledLocally) {
+                    skymateHistory.push({ role: 'user', text: userMsg }, { role: 'model', text: typingBubble.textContent });
+                    return;
+                }
+
+                const routeContext = `${currentSearchParams?.origin || 'DEL'} -> ${currentSearchParams?.destination || 'CCU'} on ${formatIsoToDdMmYyyy(currentSearchParams?.date || '')} (${formatTravellersBadgeText()})`;
+
                 const res = await fetch(`${WORKER_API_URL}/skymate-chat`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -7092,16 +7420,30 @@
                         context: {
                             activeRoute: routeContext,
                             promoCode: adminSettings?.promoCode || 'SKY35',
-                            discountPercent: adminSettings?.discountPercent || 35
+                            discountPercent: adminSettings?.discountPercent || 35,
+                            websiteKnowledge: {
+                                brand: 'SkyAir India (flyskyair.shop)',
+                                gstin: '29AABCS3895B1Z8',
+                                compliance: 'IATA & DGCA Compliant Partner',
+                                supportEmail: 'support@flyskyair.shop',
+                                offers: `${adminSettings?.promoCode || 'SKYAIR35'} (${adminSettings?.discountPercent || 35}% OFF), SKY35 (35% OFF), FLY40 (40% OFF), Zero UPI Convenience Fee`,
+                                baggage: '7kg Cabin + 15kg Check-in included',
+                                seats: 'Middle/Aisle Free, Window ₹200',
+                                features: 'My Booking (Pending/Upcoming/Completed), Refund Status, My Profile, Live GDS Flight Search'
+                            }
                         }
                     })
                 });
                 const data = await res.json();
-                const reply = data?.reply || 'Maaf kijiye, abhi jawab generate nahi ho paya. Kripya thodi der baad try karein.';
-                typingBubble.textContent = reply;
+                const reply = data?.reply || 'Main SkyAir India ke flights, offers, baggage, My Booking aur Refund me aapki madad kar sakta hoon. Jaise likhein: "Delhi se Mumbai kal ki flight book karo".';
+                setSkymateBubbleContent(typingBubble, reply);
                 skymateHistory.push({ role: 'user', text: userMsg }, { role: 'model', text: reply });
             } catch (_) {
-                typingBubble.textContent = 'Network issue ke kaaran SkyMate AI connect nahi ho paya. Aap upar "Help" button se seedha WhatsApp par jud sakte hain.';
+                setSkymateBubbleContent(
+                    typingBubble,
+                    'Abhi server se connect nahi ho paya, lekin main aapki flight search & booking yahin se start kar sakta hoon! Bas likhein: "Delhi se Mumbai kal ki flight book karo" ya niche Help par click karein.',
+                    [{ label: '💬 WhatsApp Help', primary: true, onClick: () => openHelpModal() }]
+                );
             } finally {
                 if (sendBtn) sendBtn.disabled = false;
             }
