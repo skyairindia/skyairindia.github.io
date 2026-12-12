@@ -515,6 +515,10 @@
                     <i class="fa-solid fa-arrow-left text-[11px]"></i>
                     <span>Back</span>
                 </button>
+                <button type="button" onclick="openPnrCheckModal()" class="inline-flex items-center gap-1.5 bg-[#087EBD] hover:bg-[#066699] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-xs transition">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>PNR Check</span>
+                </button>
                 <button type="button" onclick="resetToSearch()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#081B33] text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl border border-slate-200 transition">
                     <i class="fa-solid fa-plane-departure text-[#087EBD]"></i>
                     <span>Home / Book</span>
@@ -2277,6 +2281,45 @@
         </div>
     </div>
 
+    <!-- PNR CHECK & BOARDING PASS MODAL -->
+    <div id="pnr-check-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-200 max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-[#081B33] text-white">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-ticket text-[#32C5D2] text-lg"></i>
+                    <div>
+                        <h3 class="text-base font-bold leading-tight">PNR Status &amp; Boarding Pass</h3>
+                        <p class="text-[11px] text-slate-300">Verify with PNR Number &amp; last 4 digits of mobile number</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePnrCheckModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <form id="pnr-check-form" onsubmit="handlePnrCheckSubmit(event)" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">PNR Number *</label>
+                            <input type="text" id="pnr-check-input" required maxlength="12" placeholder="e.g. ZG18VD" class="w-full uppercase font-mono bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Phone Last 4 Digits *</label>
+                            <input type="text" id="pnr-phone-last4-input" required maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="e.g. 4931" class="w-full font-mono bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" id="pnr-check-submit-btn" class="w-full bg-[#087EBD] hover:bg-[#066699] text-white font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Check PNR Status</span>
+                    </button>
+                </form>
+
+                <div id="pnr-check-result" class="hidden"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MY PROFILE MODAL (LOGIN, CREATE ACCOUNT, REMEMBER ME, PROFILE DETAILS & LOGOUT) -->
     <div id="my-profile-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 max-h-[90vh] flex flex-col">
@@ -2648,6 +2691,7 @@
                 <h4 class="text-white font-extrabold uppercase tracking-wider mb-3">Quick Links</h4>
                 <ul class="space-y-2">
                     <li><button type="button" onclick="resetToSearch()" class="hover:text-white transition">Search Flights</button></li>
+                    <li><button type="button" onclick="openPnrCheckModal()" class="hover:text-white transition">PNR Check &amp; Boarding Pass</button></li>
                     <li><button type="button" onclick="openMyBookingsModal()" class="hover:text-white transition">My Booking</button></li>
                     <li><button type="button" onclick="openRefundModal()" class="hover:text-white transition">Refund Status</button></li>
                     <li><button type="button" onclick="openHelpModal()" class="hover:text-white transition">24x7 WhatsApp Support</button></li>
@@ -7447,6 +7491,268 @@ Kisi bhi flight par tap karein — main booking start kar dunga:`,
             } finally {
                 if (sendBtn) sendBtn.disabled = false;
             }
+        }
+    </script>
+
+    <script>
+        let lastCheckedPnrBooking = null;
+
+        function openPnrCheckModal() {
+            const modal = document.getElementById('pnr-check-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            setTimeout(() => document.getElementById('pnr-check-input')?.focus(), 50);
+        }
+
+        function closePnrCheckModal() {
+            document.getElementById('pnr-check-modal')?.classList.add('hidden');
+        }
+
+        function extractPhoneLast4(phoneVal) {
+            const digits = String(phoneVal || '').replace(/\D/g, '');
+            return digits.length >= 4 ? digits.slice(-4) : '';
+        }
+
+        async function handlePnrCheckSubmit(e) {
+            e.preventDefault();
+            const pnrVal = (document.getElementById('pnr-check-input')?.value || '').trim().toUpperCase();
+            const last4Val = (document.getElementById('pnr-phone-last4-input')?.value || '').trim().replace(/\D/g, '');
+            const resultBox = document.getElementById('pnr-check-result');
+            const submitBtn = document.getElementById('pnr-check-submit-btn');
+
+            if (!pnrVal || last4Val.length !== 4) {
+                resultBox.className = 'bg-rose-50 border border-rose-200 rounded-xl p-3.5 text-xs font-semibold text-rose-700';
+                resultBox.textContent = 'Kripya valid PNR number aur mobile number ke last 4 digits darj karein.';
+                return;
+            }
+
+            resultBox.className = 'bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-semibold text-slate-600 text-center';
+            resultBox.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-[#087EBD]"></i> PNR status verify kiya ja raha hai...';
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                let matchedBooking = null;
+                let matchedUtrStatus = '';
+                let matchedUtrCode = '';
+
+                // 1. Check local verifiedUtrList
+                if (typeof loadUtrHistory === 'function') loadUtrHistory();
+                const utrRec = (typeof verifiedUtrList !== 'undefined' ? verifiedUtrList : []).find(
+                    r => String(r.pnr || r.bookingData?.pnr || '').toUpperCase() === pnrVal
+                );
+                if (utrRec && utrRec.bookingData) {
+                    const bPhone = utrRec.bookingData.phone || utrRec.bookingData.contactPhone || utrRec.phone || '';
+                    if (extractPhoneLast4(bPhone) === last4Val) {
+                        matchedBooking = utrRec.bookingData;
+                        matchedUtrStatus = utrRec.status || utrRec.bookingData.status || '';
+                        matchedUtrCode = utrRec.utr || utrRec.bookingData.utr || '';
+                    }
+                }
+
+                // 2. Check localStorage saved bookings if not found
+                if (!matchedBooking) {
+                    try {
+                        const localBookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+                        const foundLocal = localBookings.find(
+                            b => String(b.pnr || '').toUpperCase() === pnrVal && extractPhoneLast4(b.phone || b.contactPhone) === last4Val
+                        );
+                        if (foundLocal) {
+                            matchedBooking = foundLocal;
+                            matchedUtrStatus = foundLocal.status || '';
+                            matchedUtrCode = foundLocal.utr || '';
+                        }
+                    } catch (_) {}
+                }
+
+                // 3. Check Firebase Firestore (skyair_utr_records & skyair_customer_bookings)
+                if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                    try {
+                        const utrSnap = await firebaseDb.collection('skyair_utr_records').where('pnr', '==', pnrVal).limit(5).get();
+                        utrSnap.forEach(doc => {
+                            const d = doc.data();
+                            const bData = d.bookingData || d;
+                            const bPhone = bData.phone || bData.contactPhone || d.phone || '';
+                            if (extractPhoneLast4(bPhone) === last4Val) {
+                                matchedBooking = bData;
+                                matchedUtrStatus = d.status || bData.status || matchedUtrStatus;
+                                matchedUtrCode = d.utr || bData.utr || matchedUtrCode;
+                            }
+                        });
+                    } catch (_) {}
+
+                    if (!matchedBooking) {
+                        try {
+                            const bkSnap = await firebaseDb.collection('skyair_customer_bookings').where('pnr', '==', pnrVal).limit(5).get();
+                            bkSnap.forEach(doc => {
+                                const d = doc.data();
+                                const bPhone = d.phone || d.contactPhone || '';
+                                if (extractPhoneLast4(bPhone) === last4Val) {
+                                    matchedBooking = d;
+                                    matchedUtrStatus = d.status || '';
+                                    matchedUtrCode = d.utr || '';
+                                }
+                            });
+                        } catch (_) {}
+                    }
+                }
+
+                if (!matchedBooking) {
+                    lastCheckedPnrBooking = null;
+                    resultBox.className = 'bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs font-semibold text-rose-700';
+                    resultBox.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1.5"></i> Koi booking nahi mili. Kripya PNR number aur phone number ke last 4 digits dubara check karein.';
+                    return;
+                }
+
+                const normalizedStatus = String(matchedUtrStatus || matchedBooking.status || 'PENDING').toUpperCase();
+                const isUtrComplete = normalizedStatus === 'CONFIRMED';
+                matchedBooking.status = normalizedStatus;
+                if (matchedUtrCode) matchedBooking.utr = matchedUtrCode;
+                lastCheckedPnrBooking = matchedBooking;
+
+                const flt = matchedBooking.flight || {};
+                const paxNames = (matchedBooking.passengers || []).map(p => p.name).filter(Boolean).join(', ') || 'Passenger';
+                const seatText = (matchedBooking.seats && matchedBooking.seats.length) ? matchedBooking.seats.join(', ') : 'Auto-Assigned';
+
+                const badgeHtml = isUtrComplete
+                    ? '<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 font-extrabold px-2.5 py-1 rounded-full text-[11px]"><i class="fa-solid fa-circle-check"></i> CONFIRMED (UTR Verified)</span>'
+                    : (normalizedStatus === 'PENDING_PAYMENT'
+                        ? '<span class="inline-flex items-center gap-1 bg-rose-100 text-rose-800 font-extrabold px-2.5 py-1 rounded-full text-[11px]"><i class="fa-solid fa-clock"></i> PAYMENT PENDING</span>'
+                        : '<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 font-extrabold px-2.5 py-1 rounded-full text-[11px]"><i class="fa-solid fa-hourglass-half"></i> UTR VERIFICATION PENDING</span>');
+
+                const actionButtonsHtml = isUtrComplete
+                    ? `<div class="pt-3 border-t border-slate-200 flex flex-wrap gap-2">
+                            <button type="button" onclick="downloadBoardingPassFromPnr()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-download"></i> Download Boarding Pass
+                            </button>
+                            <button type="button" onclick="openETicketFromPnrCheck()" class="bg-[#081B33] hover:bg-[#087EBD] text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-file-invoice"></i> View E-Ticket
+                            </button>
+                       </div>`
+                    : `<div class="pt-2 border-t border-slate-200 text-[11px] text-amber-800 bg-amber-50/70 rounded-lg p-2.5">
+                            <i class="fa-solid fa-circle-info mr-1"></i> UTR verification complete hote hi <strong>Download Boarding Pass</strong> ka option yahin unlock ho jayega.
+                       </div>`;
+
+                resultBox.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs';
+                resultBox.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">PNR Reference</p>
+                            <p class="font-mono font-black text-base text-[#081B33]">${matchedBooking.pnr}</p>
+                        </div>
+                        ${badgeHtml}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Route</p>
+                            <p class="font-bold text-slate-900">${flt.originCode || '--'} → ${flt.destCode || '--'}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Airline &amp; Flight</p>
+                            <p class="font-bold text-slate-900">${flt.airline || 'SkyAir'} ${flt.flightNumber || ''}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Travel Date &amp; Time</p>
+                            <p class="font-bold text-slate-900">${flt.date || '--'} • ${flt.departureTime || '--'}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Seat(s)</p>
+                            <p class="font-bold text-slate-900">${seatText}</p>
+                        </div>
+                        <div class="col-span-2">
+                            <p class="text-[10px] font-semibold text-slate-500">Passenger(s)</p>
+                            <p class="font-bold text-slate-900">${paxNames}</p>
+                        </div>
+                        ${matchedUtrCode ? `<div class="col-span-2"><p class="text-[10px] font-semibold text-slate-500">UTR Reference</p><p class="font-mono font-bold text-emerald-700">${matchedUtrCode}</p></div>` : ''}
+                    </div>
+                    ${actionButtonsHtml}
+                `;
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        }
+
+        function openETicketFromPnrCheck() {
+            if (!lastCheckedPnrBooking) return;
+            closePnrCheckModal();
+            if (typeof renderETicket === 'function') renderETicket(lastCheckedPnrBooking);
+        }
+
+        function downloadBoardingPassFromPnr() {
+            const b = lastCheckedPnrBooking;
+            if (!b || String(b.status || '').toUpperCase() !== 'CONFIRMED') return;
+            const flt = b.flight || {};
+            const pax = (b.passengers && b.passengers[0]?.name) || 'PASSENGER';
+            const seat = (b.seats && b.seats[0]) || '12A';
+            const qrPayload = encodeURIComponent(`SKYAIR|PNR:${b.pnr}|FLT:${flt.flightNumber || ''}|${flt.originCode || ''}-${flt.destCode || ''}|PAX:${pax}|SEAT:${seat}|STATUS:CONFIRMED`);
+            const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${qrPayload}`;
+
+            const win = window.open('', '_blank', 'width=860,height=520');
+            if (!win) {
+                openETicketFromPnrCheck();
+                setTimeout(() => window.print(), 400);
+                return;
+            }
+            win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Boarding Pass - ${b.pnr} | SkyAir India</title>
+<style>
+  body { font-family: 'Inter', Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 24px; color: #0f172a; }
+  .pass { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 30px rgba(8,27,51,0.15); border: 1px solid #cbd5e1; display: flex; }
+  .main { flex: 1; padding: 24px 28px; }
+  .stub { width: 210px; background: #f8fafc; border-left: 2px dashed #cbd5e1; padding: 22px 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
+  .hdr { background: #081B33; color: #fff; padding: 12px 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .badge { background: #10b981; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+  .route { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
+  .code { font-size: 32px; font-weight: 900; color: #081B33; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+  .lbl { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+  .val { font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  .actions { text-align: center; margin-top: 18px; }
+  .btn { background: #087EBD; color: #fff; border: 0; padding: 10px 22px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  @media print { body { background: #fff; padding: 0; } .actions { display: none; } .pass { box-shadow: none; } }
+</style>
+</head>
+<body>
+  <div class="pass">
+    <div class="main">
+      <div class="hdr">
+        <div><strong>SKYAIR INDIA</strong> • BOARDING PASS</div>
+        <span class="badge">CONFIRMED</span>
+      </div>
+      <div class="route">
+        <div><div class="code">${flt.originCode || 'DEL'}</div><div class="lbl">${flt.originCity || 'Origin'}</div></div>
+        <div style="font-size:20px;color:#087EBD;font-weight:900;">✈</div>
+        <div style="text-align:right;"><div class="code">${flt.destCode || 'BOM'}</div><div class="lbl">${flt.destCity || 'Destination'}</div></div>
+      </div>
+      <div class="grid">
+        <div><div class="lbl">Passenger</div><div class="val">${pax}</div></div>
+        <div><div class="lbl">PNR</div><div class="val" style="font-family:monospace;">${b.pnr}</div></div>
+        <div><div class="lbl">Flight</div><div class="val">${flt.airline || 'SkyAir'} ${flt.flightNumber || ''}</div></div>
+        <div><div class="lbl">Date</div><div class="val">${flt.date || '--'}</div></div>
+        <div><div class="lbl">Departure</div><div class="val">${flt.departureTime || '--'}</div></div>
+        <div><div class="lbl">Seat / Class</div><div class="val">${seat} • ${flt.cabin || 'Economy'}</div></div>
+      </div>
+    </div>
+    <div class="stub">
+      <div>
+        <div class="lbl">PNR</div>
+        <div class="val" style="font-family:monospace;font-size:16px;">${b.pnr}</div>
+      </div>
+      <img src="${qrImgUrl}" alt="Boarding QR" style="width:126px;height:126px;border:1px solid #cbd5e1;border-radius:8px;padding:4px;background:#fff;" />
+      <div>
+        <div class="lbl">Gate Closes</div>
+        <div class="val">45 mins prior</div>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="window.print()">Print / Save Boarding Pass (PDF)</button>
+  </div>
+</body>
+</html>`);
+            win.document.close();
         }
     </script>
 </body>
