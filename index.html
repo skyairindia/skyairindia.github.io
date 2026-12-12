@@ -1356,6 +1356,10 @@
                         <i class="fa-solid fa-shield-halved"></i>
                         <span>PROCEED TO UPI PAYMENT (<span id="step5-pay-btn-amt">₹0</span>)</span>
                     </button>
+                    <button type="button" id="step5-wallet-pay-btn" onclick="payTicketViaSkyAirWallet()" class="mt-2.5 w-full bg-[#081B33] hover:bg-[#087EBD] text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition">
+                        <i class="fa-solid fa-wallet text-[#32C5D2]"></i>
+                        <span>PAY VIA SKYAIR WALLET (<span id="step5-wallet-balance-tag">Bal: ₹0</span>)</span>
+                    </button>
                 </div>
 
                 <!-- User UTR Submission Status History -->
@@ -1686,6 +1690,9 @@
                     <button type="button" id="adm-nav-utr" onclick="switchAdminSection('utr')" class="admin-nav-btn">
                         <i class="fa-solid fa-indian-rupee-sign"></i><span>UTR Management</span>
                     </button>
+                    <button type="button" id="adm-nav-wallet" onclick="switchAdminSection('wallet')" class="admin-nav-btn">
+                        <i class="fa-solid fa-wallet"></i><span>Wallet Requests</span>
+                    </button>
                     <button type="button" id="adm-nav-refunds" onclick="switchAdminSection('refunds')" class="admin-nav-btn">
                         <i class="fa-solid fa-rotate-left"></i><span>Refund Management</span>
                     </button>
@@ -1802,6 +1809,24 @@
                                 <p class="text-xs text-slate-500">Confirm any pending UTR below to issue the official confirmed E-Ticket immediately.</p>
                             </div>
                             <div id="admin-utr-history-list" class="space-y-3 text-xs"></div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3B: WALLET REQUESTS & BONUS APPROVAL -->
+                    <section id="admin-sec-wallet" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">SkyAir Wallet Top-Up Requests</h3>
+                                    <p class="text-xs text-slate-500">Approve customer UPI wallet deposits to automatically credit Amount + Bonus to their wallet.</p>
+                                </div>
+                                <button type="button" onclick="loadAdminWalletRequests()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="admin-wallet-requests-list" class="space-y-3 text-xs">
+                                <p class="text-slate-500">Loading wallet requests...</p>
+                            </div>
                         </div>
                     </section>
 
@@ -2045,6 +2070,12 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Merchant UPI ID</label>
                                     <input type="text" id="admin-upi-id-input" placeholder="example@okaxis" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Wallet Add-Fund UPI Bonus % (0 - 50)</label>
+                                    <input type="number" id="admin-wallet-bonus-percent" min="0" max="50" value="5" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
                                 </div>
                             </div>
 
@@ -2407,6 +2438,44 @@
                     <div class="flex justify-between items-center py-1">
                         <span class="text-slate-500 font-semibold">Mobile Number</span>
                         <span id="prof-info-mobile" class="font-bold text-slate-900">--</span>
+                    </div>
+                </div>
+
+                <!-- SKYAIR WALLET CARD -->
+                <div class="bg-gradient-to-br from-[#081B33] to-[#087EBD] text-white rounded-2xl p-4 space-y-3 shadow-md">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-sky-200">SkyAir Wallet Balance</p>
+                            <p id="wallet-balance-display" class="text-2xl font-black tracking-tight mt-0.5">₹0</p>
+                        </div>
+                        <span id="wallet-bonus-badge" class="text-[10px] font-extrabold bg-[#FFB547] text-[#081B33] px-2.5 py-1 rounded-full">+5% UPI Bonus</span>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 space-y-2 border border-white/15">
+                        <label class="block text-[11px] font-bold text-sky-100">Add Fund via UPI (Instant Bonus)</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="wallet-add-amount-input" min="100" step="100" value="1000" oninput="updateWalletBonusPreview()" placeholder="Enter amount (₹)" class="w-full bg-white text-slate-900 rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
+                            <button type="button" onclick="startWalletAddFundViaUpi()" class="bg-[#32C5D2] hover:bg-[#28b1be] text-[#081B33] font-extrabold px-4 py-2 rounded-xl text-xs whitespace-nowrap transition">
+                                Add Fund
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setWalletQuickAmount(500)" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">+₹500</button>
+                            <button type="button" onclick="setWalletQuickAmount(1000)" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">+₹1,000</button>
+                            <button type="button" onclick="setWalletQuickAmount(2000)" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">+₹2,000</button>
+                            <button type="button" onclick="setWalletQuickAmount(5000)" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">+₹5,000</button>
+                        </div>
+                        <p id="wallet-bonus-preview" class="text-[11px] text-amber-200 font-semibold">You pay ₹1,000 → Get ₹1,050 in Wallet (incl. ₹50 Bonus)</p>
+                    </div>
+
+                    <div class="bg-white/10 rounded-xl p-2.5 border border-white/10">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-100">Wallet History</span>
+                            <button type="button" onclick="refreshCustomerWalletUI()" class="text-[10px] text-sky-200 hover:underline font-semibold"><i class="fa-solid fa-rotate mr-0.5"></i> Sync</button>
+                        </div>
+                        <div id="wallet-tx-history-list" class="space-y-1.5 max-h-28 overflow-y-auto text-[11px] text-sky-50">
+                            <p class="text-sky-200/80">No wallet transactions yet.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -3539,6 +3608,7 @@
                 overview: 'Dashboard / Overview',
                 bookings: 'Bookings',
                 utr: 'UTR Management',
+                wallet: 'Wallet Requests',
                 refunds: 'Refund Management',
                 customers: 'Customer Management',
                 searches: 'Flight Search History',
@@ -3566,6 +3636,7 @@
             if (sectionKey === 'refunds') loadAdminRefundCases();
             if (sectionKey === 'searches') loadAdminRecentSearches();
             if (sectionKey === 'utr') renderAdminUtrHistory();
+            if (sectionKey === 'wallet') loadAdminWalletRequests();
         }
 
         function refreshAllAdminData() {
@@ -7750,6 +7821,478 @@ Kisi bhi flight par tap karein — main booking start kar dunga:`,
   <div class="actions">
     <button class="btn" onclick="window.print()">Print / Save Boarding Pass (PDF)</button>
   </div>
+
+    <script>
+        // ==================== SKYAIR WALLET SYSTEM (PROFILE + ADMIN BONUS + CHECKOUT) ====================
+        let walletTopupSession = null;
+        let currentCustomerWalletBalance = 0;
+
+        function getWalletBonusPercent() {
+            const val = parseFloat(adminSettings?.walletBonusPercent);
+            if (!Number.isNaN(val) && val >= 0 && val <= 50) return val;
+            try {
+                const saved = JSON.parse(localStorage.getItem('skyair_admin_settings') || '{}');
+                const sv = parseFloat(saved.walletBonusPercent);
+                if (!Number.isNaN(sv) && sv >= 0 && sv <= 50) return sv;
+            } catch (_) {}
+            return 5;
+        }
+
+        function syncAdminWalletBonusField() {
+            const inp = document.getElementById('admin-wallet-bonus-percent');
+            if (inp) inp.value = getWalletBonusPercent();
+            const badge = document.getElementById('wallet-bonus-badge');
+            const pct = getWalletBonusPercent();
+            if (badge) badge.textContent = pct > 0 ? `+${pct}% UPI Bonus` : 'UPI Instant Wallet';
+            updateWalletBonusPreview();
+        }
+
+        // Hook saveAdminSettings to persist walletBonusPercent cleanly without modifying original function
+        (function hookAdminSettingsForWallet() {
+            if (typeof saveAdminSettings === 'function') {
+                const origSave = saveAdminSettings;
+                window.saveAdminSettings = function() {
+                    origSave();
+                    const inp = document.getElementById('admin-wallet-bonus-percent');
+                    const bonusPct = Math.max(0, Math.min(50, parseFloat(inp?.value) || 0));
+                    adminSettings.walletBonusPercent = bonusPct;
+                    try { localStorage.setItem('skyair_admin_settings', JSON.stringify(adminSettings)); } catch (_) {}
+                    if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                        firebaseDb.collection('skyair_config').doc('settings').set({ walletBonusPercent: bonusPct }, { merge: true }).catch(() => {});
+                    }
+                    syncAdminWalletBonusField();
+                };
+            }
+            if (typeof openAdminPage === 'function') {
+                const origOpenAdmin = openAdminPage;
+                window.openAdminPage = function() {
+                    origOpenAdmin();
+                    syncAdminWalletBonusField();
+                };
+            }
+        })();
+
+        function getActiveCustomerUser() {
+            return (typeof firebaseAuth !== 'undefined' && firebaseAuth && firebaseAuth.currentUser) ? firebaseAuth.currentUser : null;
+        }
+
+        function getLocalWalletStore() {
+            try { return JSON.parse(localStorage.getItem('skyair_wallet_balances') || '{}'); } catch (_) { return {}; }
+        }
+        function setLocalWalletBalance(uid, balance) {
+            try {
+                const store = getLocalWalletStore();
+                store[uid] = Math.max(0, Math.round(Number(balance) || 0));
+                localStorage.setItem('skyair_wallet_balances', JSON.stringify(store));
+            } catch (_) {}
+        }
+
+        function getLocalWalletRequests() {
+            try { return JSON.parse(localStorage.getItem('skyair_wallet_requests') || '[]'); } catch (_) { return []; }
+        }
+        function saveLocalWalletRequests(list) {
+            try { localStorage.setItem('skyair_wallet_requests', JSON.stringify(list)); } catch (_) {}
+        }
+
+        function setWalletQuickAmount(amt) {
+            const inp = document.getElementById('wallet-add-amount-input');
+            if (inp) inp.value = amt;
+            updateWalletBonusPreview();
+        }
+
+        function updateWalletBonusPreview() {
+            const amt = Math.max(0, parseInt(document.getElementById('wallet-add-amount-input')?.value, 10) || 0);
+            const pct = getWalletBonusPercent();
+            const bonus = Math.round((amt * pct) / 100);
+            const totalCredit = amt + bonus;
+            const el = document.getElementById('wallet-bonus-preview');
+            if (el) {
+                el.textContent = amt > 0
+                    ? `You pay ₹${amt.toLocaleString('en-IN')} → Get ₹${totalCredit.toLocaleString('en-IN')} in Wallet (incl. ₹${bonus.toLocaleString('en-IN')} Bonus)`
+                    : 'Enter amount (min ₹100) to see bonus.';
+            }
+        }
+
+        async function refreshCustomerWalletUI() {
+            const user = getActiveCustomerUser();
+            const balEl = document.getElementById('wallet-balance-display');
+            const stepTag = document.getElementById('step5-wallet-balance-tag');
+            const histEl = document.getElementById('wallet-tx-history-list');
+            syncAdminWalletBonusField();
+
+            if (!user) {
+                currentCustomerWalletBalance = 0;
+                if (balEl) balEl.textContent = '₹0';
+                if (stepTag) stepTag.textContent = 'Login to Use';
+                return;
+            }
+
+            let bal = Number(getLocalWalletStore()[user.uid] || 0);
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                try {
+                    const doc = await firebaseDb.collection('skyair_wallets').doc(user.uid).get();
+                    if (doc.exists && typeof doc.data().balance === 'number') {
+                        bal = doc.data().balance;
+                        setLocalWalletBalance(user.uid, bal);
+                    }
+                } catch (_) {}
+            }
+
+            currentCustomerWalletBalance = Math.max(0, Math.round(bal));
+            if (balEl) balEl.textContent = `₹${currentCustomerWalletBalance.toLocaleString('en-IN')}`;
+            if (stepTag) stepTag.textContent = `Bal: ₹${currentCustomerWalletBalance.toLocaleString('en-IN')}`;
+
+            // Load user wallet history
+            let reqs = getLocalWalletRequests().filter(r => r.uid === user.uid);
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                try {
+                    const snap = await firebaseDb.collection('skyair_wallet_requests').where('uid', '==', user.uid).limit(20).get();
+                    const map = new Map();
+                    reqs.forEach(r => map.set(r.id, r));
+                    snap.forEach(d => map.set(d.id, d.data()));
+                    reqs = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                } catch (_) {}
+            }
+
+            if (histEl) {
+                if (reqs.length === 0) {
+                    histEl.innerHTML = '<p class="text-sky-200/80">No wallet transactions yet.</p>';
+                } else {
+                    histEl.innerHTML = reqs.slice(0, 8).map(r => {
+                        const isDebit = r.type === 'DEBIT';
+                        const badge = isDebit
+                            ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-100 font-bold">TICKET</span>'
+                            : (r.status === 'APPROVED'
+                                ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-100 font-bold">CREDITED</span>'
+                                : (r.status === 'REJECTED'
+                                    ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-100 font-bold">REJECTED</span>'
+                                    : '<span class="px-1.5 py-0.5 rounded bg-amber-400/30 text-amber-100 font-bold">PENDING</span>'));
+                        const amtSign = isDebit ? `-₹${Number(r.amount || 0).toLocaleString('en-IN')}` : `+₹${Number(r.totalCredit || r.amount || 0).toLocaleString('en-IN')}`;
+                        return `<div class="flex items-center justify-between gap-2 py-1 border-b border-white/10 last:border-0">
+                            <span class="truncate">${isDebit ? `PNR ${r.pnr || ''}` : `UTR ${r.utr || '--'}`}</span>
+                            <span class="flex items-center gap-1.5 shrink-0 font-bold">${amtSign} ${badge}</span>
+                        </div>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function startWalletAddFundViaUpi() {
+            const user = getActiveCustomerUser();
+            if (!user) {
+                showToast('Please login to your profile first to add funds.', 'error');
+                return;
+            }
+            const amount = parseInt(document.getElementById('wallet-add-amount-input')?.value, 10) || 0;
+            if (amount < 100) {
+                showToast('Minimum ₹100 required to add fund in SkyAir Wallet.', 'error');
+                return;
+            }
+            const bonusPercent = getWalletBonusPercent();
+            const bonusAmount = Math.round((amount * bonusPercent) / 100);
+            walletTopupSession = {
+                uid: user.uid,
+                email: user.email || '',
+                name: user.displayName || (user.email || '').split('@')[0],
+                amount,
+                bonusPercent,
+                bonusAmount,
+                totalCredit: amount + bonusAmount
+            };
+
+            closeMyProfileModal();
+
+            // Open existing UPI Payment Popup in Wallet Top-Up mode
+            const logoBox = document.getElementById('pay-banner-airline-box');
+            if (logoBox) {
+                logoBox.style.backgroundColor = '#081B33';
+                logoBox.innerHTML = '<i class="fa-solid fa-wallet text-[#32C5D2] text-lg"></i>';
+            }
+            document.getElementById('pay-banner-route').textContent = 'SkyAir Wallet • Add Fund';
+            document.getElementById('pay-banner-meta').textContent = bonusAmount > 0
+                ? `+₹${bonusAmount.toLocaleString('en-IN')} Bonus (${bonusPercent}%)`
+                : 'Instant Wallet Credit';
+            document.getElementById('pay-banner-amount').textContent = `₹${amount.toLocaleString('en-IN')}`;
+            document.getElementById('pay-apps-fixed-amt').textContent = `₹${amount.toLocaleString('en-IN')}`;
+
+            const utrInput = document.getElementById('utr-number-input');
+            if (utrInput) utrInput.value = '';
+            document.getElementById('upi-sheet-gateway-view').classList.remove('hidden');
+            document.getElementById('upi-sheet-verifying-view').classList.add('hidden');
+            if (typeof switchUpiPaymentTab === 'function') switchUpiPaymentTab('APPS');
+            if (typeof selectUpiAppOption === 'function') selectUpiAppOption(selectedUpiAppChoice || 'phonepe');
+            if (typeof refreshUpiAppLinks === 'function') refreshUpiAppLinks(amount);
+            if (typeof startUpiCountdownTimer === 'function') startUpiCountdownTimer();
+
+            document.getElementById('upi-payment-sheet-modal').classList.remove('hidden');
+        }
+
+        // Hook UPI sheet actions so Wallet Top-Up works seamlessly while Ticket UPI stays 100% untouched
+        (function hookUpiSheetForWallet() {
+            if (typeof openUpiPaymentSheet === 'function') {
+                const origOpen = openUpiPaymentSheet;
+                window.openUpiPaymentSheet = function() {
+                    walletTopupSession = null;
+                    return origOpen.apply(this, arguments);
+                };
+            }
+
+            if (typeof handleUpiSheetPrimaryAction === 'function') {
+                const origPrimary = handleUpiSheetPrimaryAction;
+                window.handleUpiSheetPrimaryAction = function() {
+                    if (!walletTopupSession) {
+                        return origPrimary.apply(this, arguments);
+                    }
+                    const rawUtr = (document.getElementById('utr-number-input')?.value || '').trim().toUpperCase();
+                    if (activeUpiTabMode === 'APPS' && !rawUtr) {
+                        if (typeof launchUpiApp === 'function') launchUpiApp(selectedUpiAppChoice, new Event('click'));
+                        showToast('Complete UPI payment, then enter 12-digit UTR to submit Wallet Top-Up!', 'info');
+                        return;
+                    }
+                    if (!/^[A-Z0-9]{10,24}$/.test(rawUtr)) {
+                        showToast('Please enter a valid 12-digit UTR number.', 'error');
+                        return;
+                    }
+                    submitWalletTopupUtrRequest(rawUtr);
+                };
+            }
+        })();
+
+        function submitWalletTopupUtrRequest(utr) {
+            if (!walletTopupSession) return;
+            const req = {
+                id: 'WLT-' + Date.now(),
+                type: 'CREDIT',
+                uid: walletTopupSession.uid,
+                email: walletTopupSession.email,
+                name: walletTopupSession.name,
+                amount: walletTopupSession.amount,
+                bonusPercent: walletTopupSession.bonusPercent,
+                bonusAmount: walletTopupSession.bonusAmount,
+                totalCredit: walletTopupSession.totalCredit,
+                utr,
+                status: 'PENDING',
+                createdAtIst: typeof getIstTimestampString === 'function' ? getIstTimestampString() : new Date().toLocaleString(),
+                createdAtMs: Date.now()
+            };
+
+            const list = getLocalWalletRequests();
+            list.unshift(req);
+            saveLocalWalletRequests(list);
+
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                firebaseDb.collection('skyair_wallet_requests').doc(req.id).set(req).catch(() => {});
+            }
+
+            walletTopupSession = null;
+            document.getElementById('upi-payment-sheet-modal')?.classList.add('hidden');
+            showToast(`Wallet request submitted (UTR: ${utr}). Admin approval ke baad ₹${req.totalCredit.toLocaleString('en-IN')} credit ho jayega!`, 'info');
+            refreshCustomerWalletUI();
+        }
+
+        async function loadAdminWalletRequests() {
+            const container = document.getElementById('admin-wallet-requests-list');
+            if (!container) return;
+            if (typeof isAdminAuthenticated === 'function' && !isAdminAuthenticated()) {
+                container.innerHTML = '<p class="text-rose-600 font-semibold">Admin authentication required.</p>';
+                return;
+            }
+            container.innerHTML = '<p class="text-slate-500">Loading wallet requests...</p>';
+
+            const map = new Map();
+            getLocalWalletRequests().filter(r => r.type !== 'DEBIT').forEach(r => map.set(r.id, r));
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                try {
+                    const snap = await firebaseDb.collection('skyair_wallet_requests').orderBy('createdAtMs', 'desc').limit(50).get();
+                    snap.forEach(doc => {
+                        const d = doc.data();
+                        if (d && d.type !== 'DEBIT') map.set(d.id || doc.id, d);
+                    });
+                } catch (_) {}
+            }
+
+            const rows = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            if (rows.length === 0) {
+                container.innerHTML = '<p class="text-slate-500 py-3">No wallet top-up requests yet.</p>';
+                return;
+            }
+
+            container.innerHTML = rows.map(r => {
+                const stBadge = r.status === 'APPROVED'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">APPROVED</span>'
+                    : (r.status === 'REJECTED'
+                        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">REJECTED</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">PENDING</span>');
+                const actionBtns = r.status === 'PENDING'
+                    ? `<div class="flex items-center gap-2 mt-2">
+                        <button type="button" onclick="adminHandleWalletRequest('${r.id}', 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition">Approve &amp; Credit ₹${Number(r.totalCredit || r.amount).toLocaleString('en-IN')}</button>
+                        <button type="button" onclick="adminHandleWalletRequest('${r.id}', 'REJECTED')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-3 py-1.5 rounded-lg text-xs transition">Reject</button>
+                       </div>`
+                    : '';
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col gap-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-[#081B33]">${r.name || 'Customer'} (${r.email || '--'})</span>
+                            ${stBadge}
+                        </div>
+                        <div class="text-slate-600">
+                            UTR: <strong class="font-mono text-slate-900">${r.utr || '--'}</strong> • Paid: <strong>₹${Number(r.amount || 0).toLocaleString('en-IN')}</strong> • Bonus: <strong class="text-emerald-700">+₹${Number(r.bonusAmount || 0).toLocaleString('en-IN')} (${r.bonusPercent || 0}%)</strong> • Total Credit: <strong class="text-[#087EBD]">₹${Number(r.totalCredit || r.amount || 0).toLocaleString('en-IN')}</strong>
+                        </div>
+                        <div class="text-[10px] text-slate-400">${r.createdAtIst || ''}</div>
+                        ${actionBtns}
+                    </div>`;
+            }).join('');
+        }
+
+        async function adminHandleWalletRequest(reqId, newStatus) {
+            const list = getLocalWalletRequests();
+            let req = list.find(r => r.id === reqId);
+
+            if (!req && typeof firebaseDb !== 'undefined' && firebaseDb) {
+                try {
+                    const snap = await firebaseDb.collection('skyair_wallet_requests').doc(reqId).get();
+                    if (snap.exists) req = snap.data();
+                } catch (_) {}
+            }
+            if (!req || req.status !== 'PENDING') return;
+
+            req.status = newStatus;
+            const idx = list.findIndex(r => r.id === reqId);
+            if (idx >= 0) list[idx] = req; else list.unshift(req);
+            saveLocalWalletRequests(list);
+
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                await firebaseDb.collection('skyair_wallet_requests').doc(reqId).set({ status: newStatus }, { merge: true }).catch(() => {});
+            }
+
+            if (newStatus === 'APPROVED') {
+                const creditAmt = Math.round(Number(req.totalCredit || req.amount || 0));
+                let curBal = Number(getLocalWalletStore()[req.uid] || 0);
+                if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                    try {
+                        const wDoc = await firebaseDb.collection('skyair_wallets').doc(req.uid).get();
+                        if (wDoc.exists && typeof wDoc.data().balance === 'number') curBal = wDoc.data().balance;
+                    } catch (_) {}
+                }
+                const nextBal = curBal + creditAmt;
+                setLocalWalletBalance(req.uid, nextBal);
+                if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                    await firebaseDb.collection('skyair_wallets').doc(req.uid).set({
+                        uid: req.uid,
+                        email: req.email || '',
+                        balance: nextBal,
+                        updatedAtMs: Date.now()
+                    }, { merge: true }).catch(() => {});
+                }
+                showToast(`Approved! ₹${creditAmt.toLocaleString('en-IN')} credited to ${req.email}.`, 'info');
+            } else {
+                showToast('Wallet request rejected.', 'info');
+            }
+
+            loadAdminWalletRequests();
+            refreshCustomerWalletUI();
+        }
+
+        async function payTicketViaSkyAirWallet() {
+            const user = getActiveCustomerUser();
+            if (!user) {
+                showToast('Please login to your profile first to pay using SkyAir Wallet.', 'error');
+                if (typeof openMyProfileModal === 'function') openMyProfileModal();
+                return;
+            }
+            await refreshCustomerWalletUI();
+            const fareSummary = recalculateFareBreakdown();
+            const payable = Math.round(Number(fareSummary.finalPayable || 0));
+
+            if (currentCustomerWalletBalance < payable) {
+                const shortBy = payable - currentCustomerWalletBalance;
+                showToast(`Insufficient Wallet Balance (₹${currentCustomerWalletBalance.toLocaleString('en-IN')}). Add ₹${shortBy.toLocaleString('en-IN')} more or pay via UPI.`, 'error');
+                return;
+            }
+
+            const newBal = currentCustomerWalletBalance - payable;
+            setLocalWalletBalance(user.uid, newBal);
+            currentCustomerWalletBalance = newBal;
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                await firebaseDb.collection('skyair_wallets').doc(user.uid).set({
+                    uid: user.uid,
+                    email: user.email || '',
+                    balance: newBal,
+                    updatedAtMs: Date.now()
+                }, { merge: true }).catch(() => {});
+            }
+
+            const pnr = (typeof activePendingDraftRef !== 'undefined' && activePendingDraftRef) ? activePendingDraftRef : generateAirlinePnr();
+            const debitTx = {
+                id: 'WDB-' + Date.now(),
+                type: 'DEBIT',
+                uid: user.uid,
+                email: user.email || '',
+                amount: payable,
+                pnr,
+                status: 'COMPLETED',
+                createdAtIst: typeof getIstTimestampString === 'function' ? getIstTimestampString() : new Date().toLocaleString(),
+                createdAtMs: Date.now()
+            };
+            const list = getLocalWalletRequests();
+            list.unshift(debitTx);
+            saveLocalWalletRequests(list);
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                firebaseDb.collection('skyair_wallet_requests').doc(debitTx.id).set(debitTx).catch(() => {});
+            }
+
+            const bookingObj = {
+                pnr,
+                status: 'CONFIRMED',
+                paymentMethod: 'SKYAIR_WALLET',
+                utr: 'WALLET-' + pnr,
+                flight: selectedFlight,
+                returnFlight: selectedReturnFlight || null,
+                passengers: passengerDataList && passengerDataList.length ? passengerDataList : [{ name: user.displayName || 'Passenger', type: 'Adult' }],
+                seats: selectedSeats && selectedSeats.length ? selectedSeats : ['Auto-Assigned'],
+                phone: document.getElementById('contact-phone')?.value || '',
+                email: document.getElementById('contact-email')?.value || user.email || '',
+                customerEmail: user.email || '',
+                customerUid: user.uid,
+                totalPaid: payable,
+                fareBreakdown: fareSummary,
+                bookingUtc: typeof getUtcTimestampString === 'function' ? getUtcTimestampString() : '',
+                bookingIst: typeof getIstTimestampString === 'function' ? getIstTimestampString() : '',
+                createdAtMs: Date.now()
+            };
+
+            try {
+                const saved = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+                saved.unshift(bookingObj);
+                localStorage.setItem('skyair_bookings', JSON.stringify(saved));
+            } catch (_) {}
+
+            if (typeof firebaseDb !== 'undefined' && firebaseDb) {
+                firebaseDb.collection('skyair_customer_bookings').doc(pnr).set(bookingObj, { merge: true }).catch(() => {});
+            }
+
+            refreshCustomerWalletUI();
+            showToast(`₹${payable.toLocaleString('en-IN')} paid from SkyAir Wallet! Ticket Confirmed (PNR: ${pnr}).`, 'info');
+            if (typeof renderETicket === 'function') renderETicket(bookingObj);
+        }
+
+        // Auto-sync wallet balance on auth state change and profile modal open
+        document.addEventListener('DOMContentLoaded', () => {
+            syncAdminWalletBonusField();
+            if (typeof firebaseAuth !== 'undefined' && firebaseAuth) {
+                firebaseAuth.onAuthStateChanged(() => {
+                    refreshCustomerWalletUI();
+                });
+            }
+            if (typeof openMyProfileModal === 'function') {
+                const origOpenProf = openMyProfileModal;
+                window.openMyProfileModal = function() {
+                    origOpenProf.apply(this, arguments);
+                    refreshCustomerWalletUI();
+                };
+            }
+        });
+    </script>
 </body>
 </html>`);
             win.document.close();
