@@ -995,7 +995,17 @@
             if (firebaseDb) {
                 await firebaseDb.collection('skyair_utr_records').doc(record.utr).set(record, { merge: true }).catch(() => {});
                 if (record.bookingData?.pnr) {
-                    await firebaseDb.collection('skyair_customer_bookings').doc(record.bookingData.pnr).set(record.bookingData, { merge: true }).catch(() => {});
+                    const bData = record.bookingData;
+                    await firebaseDb.collection('skyair_customer_bookings').doc(bData.pnr).set(bData, { merge: true }).catch(() => {});
+                    if (bData.customerUid) {
+                        await firebaseDb.collection('skyair_customer_bookings').doc(`${bData.customerUid}_${bData.pnr}`).set(bData, { merge: true }).catch(() => {});
+                    }
+                    try {
+                        const matchSnap = await firebaseDb.collection('skyair_customer_bookings').where('pnr', '==', bData.pnr).limit(5).get();
+                        matchSnap.forEach(d => {
+                            firebaseDb.collection('skyair_customer_bookings').doc(d.id).set({ status: 'CONFIRMED', pnr: confirmedPnr, utr: record.utr, utrNumber: record.utr }, { merge: true }).catch(() => {});
+                        });
+                    } catch (_) {}
                 }
             }
             renderAdminUtrHistory();
