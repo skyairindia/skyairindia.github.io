@@ -1565,6 +1565,12 @@ if (animDestCity) animDestCity.textContent = destObj.city;
 if (animDate) animDate.textContent = `${formatReadableDate(currentSearchParams.date)} • ${formatTravellersBadgeText()}`;
 if (animStatus) animStatus.textContent = `Scanning live airline fares for ${originObj.city} (${originObj.code}) → ${destObj.city} (${destObj.code})...`;
 logGenuineFlightSearch(currentSearchParams);
+if (typeof fbq === 'function') {
+fbq('track', 'Search', {
+search_string: `${currentSearchParams.origin}-${currentSearchParams.destination}`,
+content_category: 'Flights'
+});
+}
 loadingEl.classList.remove('hidden');
 banner.classList.add('hidden');
 listEl.innerHTML = '';
@@ -1829,7 +1835,15 @@ document.getElementById('ticket-view').classList.add('hidden');
 document.getElementById('admin-page-view').classList.add('hidden');
 document.getElementById('checkout-view').classList.remove('hidden');
 goToWizardStep(1, false);
-recalculateFareBreakdown();
+const initFare = recalculateFareBreakdown();
+if (typeof fbq === 'function') {
+fbq('track', 'InitiateCheckout', {
+currency: 'INR',
+value: Number(initFare?.finalPayable || discountedTopFare || 0),
+content_name: `${selectedFlight.originCode}-${selectedFlight.destCode}`,
+num_items: getTotalTravellersCount()
+});
+}
 }
 function goToWizardStep(step, fromPopState = false) {
 currentWizardStep = Math.max(1, Math.min(4, step));
@@ -2461,6 +2475,15 @@ localStorage.setItem('skyair_utr_history', JSON.stringify(verifiedUtrList));
 saveCustomerBookingRecord(bookingPayload);
 syncRecordToFirebase(record);
 sendTelegramUtrAlert(record);
+if (typeof fbq === 'function') {
+fbq('track', 'Purchase', {
+currency: 'INR',
+value: Number(bookingPayload.totalPaid || 0),
+content_name: record.route,
+content_ids: [record.pnr],
+content_type: 'product'
+});
+}
 activePendingDraftRef = null;
 const waUrl = buildWhatsAppUtrNotificationUrl(record);
 if (waQuickBar && waQuickLink) { waQuickLink.href = waUrl; waQuickBar.classList.remove('hidden'); }
@@ -4974,6 +4997,15 @@ if (typeof firebaseDb !== 'undefined' && firebaseDb) {
 firebaseDb.collection('skyair_customer_bookings').doc(pnr).set(bookingObj, { merge: true }).catch(() => {});
 }
 refreshCustomerWalletUI();
+if (typeof fbq === 'function') {
+fbq('track', 'Purchase', {
+currency: 'INR',
+value: Number(payable || 0),
+content_name: selectedFlight ? `${selectedFlight.originCode} → ${selectedFlight.destCode}` : 'Flight Booking',
+content_ids: [pnr],
+content_type: 'product'
+});
+}
 showInlineMsg(`✓ ₹${payable.toLocaleString('en-IN')} paid from SkyAir Wallet! Ticket Confirmed (PNR: ${pnr}).`, false);
 if (typeof renderETicket === 'function') renderETicket(bookingObj);
 }
