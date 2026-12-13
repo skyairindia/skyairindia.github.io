@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>SkyAir India | Admin Control Panel</title>
+    <meta name="theme-color" content="#081B33">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23081B33'/%3E%3Cpath d='M46 20L16 33l10 4 4 10 16-27z' fill='%2332C5D2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html, body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #081B33; overflow-x: hidden; }
+        .admin-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #cbd5e1; transition: all 0.16s ease; }
+        .admin-nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+        .admin-nav-btn.active { background: #087EBD; color: #ffffff; box-shadow: 0 4px 12px rgba(8, 126, 189, 0.35); }
+        .admin-nav-btn i { width: 18px; text-align: center; }
+        #skyair-toast-stack { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100vw - 32px); pointer-events: none; }
+        .sky-toast-item { pointer-events: auto; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 14px 30px -8px rgba(8, 27, 51, 0.28); font-size: 12px; font-weight: 700; color: #fff; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+</head>
+<body class="min-h-screen bg-slate-100">
+
+    <!-- STANDALONE ADMIN LOGIN GATE -->
+    <div id="admin-login-gate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#081B33] via-[#0d3560] to-[#087EBD]">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden border border-white/20">
+            <div class="p-6 pb-4 border-b border-slate-100 text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#081B33] text-[#32C5D2] text-xl shadow-md">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h1 class="text-lg font-extrabold text-[#081B33]">SkyAir India Admin</h1>
+                <p class="text-xs text-slate-500">Authorized Operations Console</p>
+            </div>
+            <form id="admin-login-form" autocomplete="on" onsubmit="verifyAdminPassword(event)" class="p-6 space-y-3.5">
+                <div>
+                    <label for="admin-email-input" class="block text-xs font-bold text-slate-600 mb-1">Admin Email</label>
+                    <input type="email" id="admin-email-input" name="username" autocomplete="username" required placeholder="admin@flyskyair.shop" class="w-full bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+                </div>
+                <div>
+                    <label for="admin-pass-input" class="block text-xs font-bold text-slate-600 mb-1">Admin Password</label>
+                    <input type="password" id="admin-pass-input" name="password" autocomplete="current-password" required placeholder="••••••••••••" class="w-full bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+                </div>
+                <p id="admin-pass-error" class="text-xs font-bold text-rose-600 hidden">Invalid admin email or password.</p>
+                <button type="submit" id="admin-login-submit-btn" class="w-full bg-[#081B33] hover:bg-[#087EBD] text-white font-extrabold py-3 rounded-xl text-sm transition shadow-md">
+                    Unlock Admin Dashboard
+                </button>
+                <div class="pt-1 text-center">
+                    <a href="index.html" class="text-xs font-bold text-slate-500 hover:text-[#087EBD]">← Back to SkyAir Website</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <!-- VIEW 4: COMPLETELY SEPARATE FULL-SCREEN ADMIN DASHBOARD -->
+        <div id="admin-page-view" class="hidden fixed inset-0 z-50 bg-slate-100 flex flex-col lg:flex-row overflow-hidden">
+            <!-- Admin Mobile Top Header -->
+            <div class="lg:hidden bg-[#081B33] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-white rounded-lg px-2 py-1">
+                        <span class="inline-flex items-center gap-1.5 font-extrabold text-sm tracking-tight text-[#081B33]"><i class="fa-solid fa-plane-up text-[#087EBD]"></i><span>SKYAir <span class="text-[#087EBD]">INDIA</span></span></span>
+                    </div>
+                    <span class="text-xs font-bold text-[#32C5D2] uppercase tracking-wider">Admin</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleAdminMobileSidebar()" class="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        <i class="fa-solid fa-bars mr-1"></i> Menu
+                    </button>
+                    <button type="button" onclick="logoutAdminSession()" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin Sidebar Navigation -->
+            <aside id="admin-sidebar" class="hidden lg:flex flex-col w-full lg:w-64 bg-[#081B33] text-white border-r border-slate-800 shrink-0 overflow-y-auto">
+                <div class="p-5 border-b border-slate-800 hidden lg:block">
+                    <div class="bg-white rounded-xl px-3 py-2 inline-flex items-center shadow-xs">
+                        <span class="inline-flex items-center gap-1.5 font-extrabold text-sm tracking-tight text-[#081B33]"><i class="fa-solid fa-plane-up text-[#087EBD]"></i><span>SKYAir <span class="text-[#087EBD]">INDIA</span></span></span>
+                    </div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-[#32C5D2] mt-3">Admin Control Panel</p>
+                    <p id="admin-sidebar-email" class="text-[11px] text-slate-400 truncate mt-0.5">Authorized Admin</p>
+                </div>
+
+                <nav class="p-3 space-y-1 flex-1" aria-label="Admin Navigation">
+                    <button type="button" id="adm-nav-overview" onclick="switchAdminSection('overview')" class="admin-nav-btn active">
+                        <i class="fa-solid fa-chart-pie"></i><span>Dashboard / Overview</span>
+                    </button>
+                    <button type="button" id="adm-nav-bookings" onclick="switchAdminSection('bookings')" class="admin-nav-btn">
+                        <i class="fa-solid fa-ticket"></i><span>Bookings</span>
+                    </button>
+                    <button type="button" id="adm-nav-utr" onclick="switchAdminSection('utr')" class="admin-nav-btn">
+                        <i class="fa-solid fa-indian-rupee-sign"></i><span>UTR Management</span>
+                    </button>
+                    <button type="button" id="adm-nav-wallet" onclick="switchAdminSection('wallet')" class="admin-nav-btn">
+                        <i class="fa-solid fa-wallet"></i><span>Wallet Requests</span>
+                    </button>
+                    <button type="button" id="adm-nav-refunds" onclick="switchAdminSection('refunds')" class="admin-nav-btn">
+                        <i class="fa-solid fa-rotate-left"></i><span>Refund Management</span>
+                    </button>
+                    <button type="button" id="adm-nav-customers" onclick="switchAdminSection('customers')" class="admin-nav-btn">
+                        <i class="fa-solid fa-users"></i><span>Customer Management</span>
+                    </button>
+                    <button type="button" id="adm-nav-searches" onclick="switchAdminSection('searches')" class="admin-nav-btn">
+                        <i class="fa-solid fa-magnifying-glass"></i><span>Flight Search History</span>
+                    </button>
+                    <button type="button" id="adm-nav-theme" onclick="switchAdminSection('theme')" class="admin-nav-btn">
+                        <i class="fa-solid fa-palette"></i><span>Theme &amp; Colors</span>
+                    </button>
+                    <button type="button" id="adm-nav-settings" onclick="switchAdminSection('settings')" class="admin-nav-btn">
+                        <i class="fa-solid fa-sliders"></i><span>Settings</span>
+                    </button>
+                </nav>
+
+                <div class="p-3 border-t border-slate-800 space-y-2">
+                    <button type="button" onclick="closeAdminPage()" class="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold py-2.5 rounded-xl transition">
+                        <i class="fa-solid fa-globe"></i><span>Return to Website</span>
+                    </button>
+                    <button type="button" onclick="logoutAdminSession()" class="w-full flex items-center justify-center gap-2 bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold py-2.5 rounded-xl transition">
+                        <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Admin Main Content Workspace -->
+            <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+                <!-- Admin Workspace Top Bar -->
+                <div class="bg-white border-b border-slate-200 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div>
+                        <h2 id="admin-active-section-title" class="text-lg font-bold text-[#081B33]">Dashboard / Overview</h2>
+                        <p class="text-xs text-slate-500">SkyAir India Authorized Operations Console</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="admin-pending-badge" class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full">0 Pending UTR</span>
+                        <button type="button" onclick="refreshAllAdminData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-200 transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Sync All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Admin Section Panels -->
+                <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+                    <!-- SECTION 1: OVERVIEW -->
+                    <section id="admin-sec-overview" class="space-y-6">
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+                                <p class="text-xs font-semibold text-slate-500">Total UTR / Bookings</p>
+                                <p id="adm-kpi-total-bookings" class="text-2xl font-extrabold text-[#081B33] mt-1">0</p>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+                                <p class="text-xs font-semibold text-slate-500">Pending UTR Approval</p>
+                                <p id="adm-kpi-pending-utr" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+                                <p class="text-xs font-semibold text-slate-500">Registered Customers</p>
+                                <p id="adm-kpi-customers" class="text-2xl font-extrabold text-[#087EBD] mt-1">0</p>
+                            </div>
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
+                                <p class="text-xs font-semibold text-slate-500">Active Refund Cases</p>
+                                <p id="adm-kpi-refunds" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+                            </div>
+                        </div>
+
+                                                <!-- LIVE REVENUE, BOOKING & VISITOR ANALYTICS (1D / 3D / 7D + AUTO-DELETE AFTER 7D) -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-sm sm:text-base font-extrabold text-[#081B33] flex items-center gap-2">
+                                        <i class="fa-solid fa-chart-column text-[#087EBD]"></i>
+                                        <span>Live Revenue, Bookings &amp; Visitor Analytics</span>
+                                    </h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">
+                                        Real-time traffic &amp; sales • <span class="text-rose-600 font-bold">Data older than 7 days auto-deletes</span>
+                                    </p>
+                                </div>
+                                <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                                    <button type="button" id="adm-range-1d" onclick="setAdminAnalyticsRange(1)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#081B33] text-white transition">1 Day</button>
+                                    <button type="button" id="adm-range-3d" onclick="setAdminAnalyticsRange(3)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">3 Days</button>
+                                    <button type="button" id="adm-range-7d" onclick="setAdminAnalyticsRange(7)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">7 Days</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                <div class="bg-sky-50/70 border border-sky-200/80 rounded-xl p-3.5">
+                                    <p class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-eye text-[#087EBD] mr-1"></i> Website Visitors</p>
+                                    <p id="adm-ana-visitors" class="text-2xl font-black text-[#081B33] mt-1">0</p>
+                                    <p id="adm-ana-visitors-sub" class="text-[10px] text-slate-500 mt-0.5">Last 24 hours</p>
+                                </div>
+                                <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5">
+                                    <p class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-indian-rupee-sign text-emerald-600 mr-1"></i> Confirmed Revenue</p>
+                                    <p id="adm-ana-revenue" class="text-2xl font-black text-emerald-700 mt-1">₹0</p>
+                                    <p id="adm-ana-revenue-sub" class="text-[10px] text-slate-500 mt-0.5">Verified tickets</p>
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5">
+                                    <p class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-ticket text-amber-600 mr-1"></i> Bookings (Period)</p>
+                                    <p id="adm-ana-bookings" class="text-2xl font-black text-amber-700 mt-1">0</p>
+                                    <p id="adm-ana-bookings-sub" class="text-[10px] text-slate-500 mt-0.5">Confirmed + Pending</p>
+                                </div>
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                                    <p class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-wallet text-[#32C5D2] mr-1"></i> UPI vs Wallet</p>
+                                    <p id="adm-ana-split" class="text-sm font-extrabold text-[#081B33] mt-1.5">UPI: 0 | Wallet: 0</p>
+                                    <p id="adm-ana-cleanup-note" class="text-[10px] text-emerald-700 font-semibold mt-1">7-Day Auto-Cleanup Active</p>
+                                </div>
+                            </div>
+
+                            <!-- Daily Breakdown Visual Bar Chart -->
+                            <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4">
+                                <div class="flex items-center justify-between mb-3">
+                                    <p class="text-xs font-extrabold text-[#081B33]">Daily Breakdown (Visitors &amp; Revenue)</p>
+                                    <div class="flex items-center gap-3 text-[10px] font-bold">
+                                        <span class="flex items-center gap-1 text-[#087EBD]"><span class="w-2.5 h-2.5 rounded-sm bg-[#087EBD] inline-block"></span> Visitors</span>
+                                        <span class="flex items-center gap-1 text-emerald-600"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Bookings</span>
+                                    </div>
+                                </div>
+                                <div id="adm-ana-chart-bars" class="grid grid-cols-7 gap-2 items-end h-36 pt-2">
+                                    <p class="col-span-7 text-center text-xs text-slate-400 self-center">Loading analytics...</p>
+                                </div>
+                            </div>
+                        </div>
+
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+                            <h3 class="text-sm font-bold text-[#081B33] mb-3">Quick Operations</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <button type="button" onclick="switchAdminSection('utr')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
+                                    <p class="font-bold text-[#081B33]"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Verify Customer UTRs</p>
+                                    <p class="text-slate-500 mt-1">Approve UPI payments &amp; issue confirmed PNR e-tickets.</p>
+                                </button>
+                                <button type="button" onclick="switchAdminSection('refunds')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
+                                    <p class="font-bold text-[#081B33]"><i class="fa-solid fa-rotate-left text-[#087EBD] mr-1.5"></i> Manage Refund Cases</p>
+                                    <p class="text-slate-500 mt-1">Assign verified refund case numbers to customer accounts.</p>
+                                </button>
+                                <button type="button" onclick="switchAdminSection('searches')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
+                                    <p class="font-bold text-[#081B33]"><i class="fa-solid fa-magnifying-glass text-amber-600 mr-1.5"></i> Recent Flight Searches</p>
+                                    <p class="text-slate-500 mt-1">Inspect latest 20 genuine customer route searches.</p>
+                                </button>
+                                <button type="button" onclick="switchAdminSection('theme')" class="p-4 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50/40 text-left transition">
+                                    <p class="font-bold text-[#081B33]"><i class="fa-solid fa-palette text-purple-600 mr-1.5"></i> Theme &amp; Colors</p>
+                                    <p class="text-slate-500 mt-1">Customize website theme colors, presets &amp; font size.</p>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 2: BOOKINGS -->
+                    <section id="admin-sec-bookings" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">All Customer Bookings</h3>
+                                    <p class="text-xs text-slate-500">Confirmed, Pending Verification, and Unpaid Pending customer bookings.</p>
+                                </div>
+                                <button type="button" onclick="loadAdminAllBookings()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="admin-all-bookings-list" class="overflow-x-auto text-xs">
+                                <p class="text-slate-500">Loading bookings...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3: UTR MANAGEMENT -->
+                    <section id="admin-sec-utr" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div>
+                                <h3 class="text-base font-bold text-[#081B33]">Customer UTR Payments (Confirm UTR &amp; Generate PNR Ticket)</h3>
+                                <p class="text-xs text-slate-500">Confirm any pending UTR below to issue the official confirmed E-Ticket immediately.</p>
+                            </div>
+                            <div id="admin-utr-history-list" class="space-y-3 text-xs"></div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3B: WALLET REQUESTS & BONUS APPROVAL -->
+                    <section id="admin-sec-wallet" class="hidden space-y-4">
+                        <!-- Dedicated Admin Bonus Control Card -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]"><i class="fa-solid fa-gift text-[#FFB547] mr-1.5"></i> Wallet UPI Deposit Bonus Control</h3>
+                                    <p class="text-xs text-slate-500">Set extra bonus % customers receive when adding funds via UPI.</p>
+                                </div>
+                                <span id="admin-wallet-bonus-live-badge" class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">Active: 5% Bonus</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <input type="number" id="admin-wallet-bonus-panel-input" min="0" max="50" step="1" value="5" class="w-28 bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2 text-sm font-extrabold outline-none">
+                                <button type="button" onclick="saveAdminWalletBonusOnly()" class="bg-[#087EBD] hover:bg-[#066699] text-white font-bold px-5 py-2 rounded-xl text-xs transition">
+                                    Save Bonus %
+                                </button>
+                                <div class="flex items-center gap-1.5 ml-auto">
+                                    <button type="button" onclick="setAdminBonusPreset(0)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">0%</button>
+                                    <button type="button" onclick="setAdminBonusPreset(5)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">5%</button>
+                                    <button type="button" onclick="setAdminBonusPreset(10)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">10%</button>
+                                    <button type="button" onclick="setAdminBonusPreset(15)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">15%</button>
+                                </div>
+                            </div>
+                            <p id="admin-wallet-bonus-saved-msg" class="hidden text-xs font-bold text-emerald-600">✓ Wallet UPI Bonus % updated!</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">SkyAir Wallet Top-Up Requests</h3>
+                                    <p class="text-xs text-slate-500">Approve customer UPI wallet deposits to automatically credit Amount + Bonus to their wallet.</p>
+                                </div>
+                                <button type="button" onclick="loadAdminWalletRequests()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="admin-wallet-requests-list" class="space-y-3 text-xs">
+                                <p class="text-slate-500">Loading wallet requests...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 4: REFUND MANAGEMENT -->
+                    <section id="admin-sec-refunds" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">Refund Case Management</h3>
+                                    <p class="text-xs text-slate-500">Create and assign verified refund cases linked strictly to the customer's Firebase UID via Email + PNR.</p>
+                                </div>
+                                <button type="button" onclick="loadAdminRefundCases()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh Cases
+                                </button>
+                            </div>
+
+                            <form id="admin-refund-form" onsubmit="handleAdminCreateRefundCase(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Customer Email ID *</label>
+                                        <input type="email" id="admin-ref-email" required placeholder="customer@example.com" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-[#087EBD]">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Customer PNR *</label>
+                                        <input type="text" id="admin-ref-pnr" required placeholder="e.g. ZG18VD" class="w-full uppercase font-mono bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#087EBD]">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Refund Case Number *</label>
+                                        <input type="text" id="admin-ref-case-no" required placeholder="e.g. RF-2026-00142" class="w-full uppercase font-mono bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#087EBD]">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Refund Status *</label>
+                                        <select id="admin-ref-status" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-[#087EBD]">
+                                            <option value="Initiated">Initiated</option>
+                                            <option value="Under Review">Under Review</option>
+                                            <option value="Approved - Processing">Approved - Processing</option>
+                                            <option value="Refund Completed">Refund Completed</option>
+                                            <option value="Rejected">Rejected</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Request Date *</label>
+                                        <input type="date" id="admin-ref-date" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-[#087EBD]">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Optional Remarks</label>
+                                        <input type="text" id="admin-ref-remarks" placeholder="e.g. Sent to airline refund desk" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium outline-none focus:border-[#087EBD]">
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <p id="admin-ref-feedback" class="text-xs font-bold hidden"></p>
+                                    <button type="submit" id="admin-ref-submit-btn" class="ml-auto bg-[#087EBD] hover:bg-[#066699] text-white font-bold px-5 py-2 rounded-xl text-xs transition">
+                                        <i class="fa-solid fa-plus mr-1"></i> Verify Ownership &amp; Save Refund Case
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="admin-refund-cases-list" class="space-y-2.5 text-xs">
+                                <p class="text-slate-500">Loading refund cases...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 5: CUSTOMER MANAGEMENT -->
+                    <section id="admin-sec-customers" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">Customer Management</h3>
+                                    <p class="text-xs text-slate-500">Registered SkyAir customer accounts from Firebase Firestore (authorized admins only).</p>
+                                </div>
+                                <button type="button" onclick="loadAdminCustomersList()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="admin-customers-list" class="overflow-x-auto text-xs">
+                                <p class="text-slate-500">Loading customers...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 6: FLIGHT SEARCH HISTORY -->
+                    <section id="admin-sec-searches" class="hidden space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-bold text-[#081B33]">Recent Flight Searches (Latest 20 Genuine Customer Searches)</h3>
+                                    <p class="text-xs text-slate-500">Live customer search telemetry visible strictly to authorized admins.</p>
+                                </div>
+                                <button type="button" onclick="loadAdminRecentSearches()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="admin-recent-searches-list" class="overflow-x-auto bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+                                <p class="text-slate-500">Loading recent searches...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 7: THEME & COLORS (LIVE CUSTOMIZABLE) -->
+                    <section id="admin-sec-theme" class="hidden space-y-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
+                            <div>
+                                <h3 class="text-base font-bold text-[#081B33]">Website Theme &amp; Color Customization</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Change website colors, apply official presets, or adjust font size scale.</p>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-extrabold text-slate-800">Website Font Size Scale (%)</label>
+                                    <span id="admin-font-scale-display" class="text-xs font-black bg-blue-100 text-[#081B33] px-2.5 py-0.5 rounded-full">92%</span>
+                                </div>
+                                <input type="range" id="admin-font-scale-input" min="75" max="115" step="1" oninput="previewFontScale(this.value)" class="w-full accent-[#087EBD] cursor-pointer">
+                                <div class="flex justify-between text-[11px] text-slate-500 font-semibold">
+                                    <span>Compact (80%)</span>
+                                    <span>Default Small (92%)</span>
+                                    <span>Standard (100%)</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 class="text-xs font-extrabold text-slate-900">Website Theme Colors (Live Customizable)</h4>
+                                        <p class="text-[11px] text-slate-500">Official SkyAir Palette: Midnight, Sky Blue, Aqua &amp; Sunrise.</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" onclick="applyThemePreset('SKYAIR_OFFICIAL')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-[#087EBD] bg-[#081B33] text-white hover:bg-[#087EBD] transition">
+                                            SkyAir Official Theme
+                                        </button>
+                                        <button type="button" onclick="applyThemePreset('BLUE_DEFAULT')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 text-[#001b94] hover:bg-blue-100">
+                                            Classic Indigo
+                                        </button>
+                                        <button type="button" onclick="applyThemePreset('ORANGE_PRO')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-orange-300 bg-orange-50 text-[#ff6d01] hover:bg-orange-100">
+                                            Orange Luxury
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Midnight</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-midnight" value="#081B33" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-midnight" value="#081B33" oninput="syncColorHex('midnight', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Sky Blue</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-skyblue" value="#087EBD" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-skyblue" value="#087EBD" oninput="syncColorHex('skyblue', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Aqua</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-aqua" value="#32C5D2" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-aqua" value="#32C5D2" oninput="syncColorHex('aqua', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Sunrise</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-sunrise" value="#FFB547" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-sunrise" value="#FFB547" oninput="syncColorHex('sunrise', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs pt-1 border-t border-slate-200/70">
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Primary</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-primary" value="#087EBD" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-primary" value="#087EBD" oninput="syncColorHex('primary', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Hover</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-hover" value="#066699" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-hover" value="#066699" oninput="syncColorHex('hover', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Dark</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-dark" value="#081B33" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-dark" value="#081B33" oninput="syncColorHex('dark', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Light</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-light" value="#f0f9ff" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-light" value="#f0f9ff" oninput="syncColorHex('light', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                        <label class="block font-bold text-slate-700 mb-1">Brand Text</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="admin-color-brandtext" value="#081B33" class="w-7 h-7 rounded cursor-pointer border-0">
+                                            <input type="text" id="admin-hex-brandtext" value="#081B33" oninput="syncColorHex('brandtext', this.value)" class="w-full font-mono text-[11px] font-bold uppercase outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 pt-1">
+                                    <input type="checkbox" id="admin-use-custom-theme" class="w-4 h-4 rounded accent-[#087EBD]">
+                                    <span>Activate Custom Theme Colors across Website Buttons &amp; Header</span>
+                                </label>
+                            </div>
+
+
+                            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                                <span id="admin-theme-save-msg" class="text-xs font-bold text-emerald-600 hidden">✓ Theme &amp; Colors saved!</span>
+                                <button type="button" onclick="saveAdminSettings()" class="ml-auto bg-[#081B33] hover:bg-[#087EBD] text-white font-bold px-6 py-2.5 rounded-xl text-sm transition">
+                                    Save Theme &amp; Colors
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 8: SETTINGS -->
+                    <section id="admin-sec-settings" class="hidden space-y-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-5">
+                            <h3 class="text-base font-bold text-[#081B33]">Discount, Offer Highlight, Merchant UPI &amp; Theme Settings</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Default Discount % (0 - 90)</label>
+                                    <input type="number" id="admin-discount-percent" min="0" max="90" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Promo Code Label</label>
+                                    <input type="text" id="admin-promo-code-input" class="w-full uppercase bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Merchant UPI ID</label>
+                                    <input type="text" id="admin-upi-id-input" placeholder="example@okaxis" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Wallet Add-Fund UPI Bonus % (0 - 50)</label>
+                                    <input type="number" id="admin-wallet-bonus-percent" min="0" max="50" value="5" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Fare Lock / Price Freeze Fee (₹) (0 = Free)</label>
+                                    <input type="number" id="admin-fare-lock-fee" min="0" max="2000" step="10" value="199" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">New Account Signup Wallet Bonus (₹) (0 = Off)</label>
+                                    <input type="number" id="admin-signup-bonus-amount" min="0" max="5000" step="50" value="200" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Daily Scratch Card Max Wallet Bonus (₹)</label>
+                                    <input type="number" id="admin-scratch-max-bonus" min="0" max="2000" step="25" value="200" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Top UPI Offer Highlight Line (Editable)</label>
+                                <input type="text" id="admin-upi-highlight-input" placeholder="UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none">
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3 pt-1">
+                                <span id="admin-save-msg" class="text-xs font-bold text-emerald-600 hidden">✓ Settings saved!</span>
+                                <button type="button" onclick="saveAdminSettings()" class="ml-auto bg-[#081B33] hover:bg-[#087EBD] text-white font-bold px-6 py-2.5 rounded-xl text-sm transition">
+                                    Save Admin Changes
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAriTUq_3yhsmPKTknTa-y7wee_VNmYiYY",
+            authDomain: "prozonn-5f056.firebaseapp.com",
+            projectId: "prozonn-5f056",
+            storageBucket: "prozonn-5f056.firebasestorage.app",
+            messagingSenderId: "1038287341920",
+            appId: "1:1038287341920:web:4f1ee4237e06934f747605",
+            measurementId: "G-NB3WFVKPZH"
+        };
+        let firebaseDb = null;
+        let firebaseAuth = null;
+        try {
+            if (typeof firebase !== 'undefined') {
+                const fbApp = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+                firebaseDb = firebase.firestore();
+                firebaseAuth = firebase.auth();
+            }
+        } catch (e) { console.warn('Firebase init warning:', e); }
+
+        const AUTHORIZED_ADMIN_EMAILS = [];
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+        const FARE_LOCK_FEE_KEY = 'skyair_fare_lock_fee_v1';
+        const SIGNUP_BONUS_KEY = 'skyair_signup_bonus_v1';
+        const SCRATCH_MAX_KEY = 'skyair_scratch_max_v1';
+        let currentAdminAnalyticsDays = 1;
+        let verifiedUtrList = [];
+
+        function getFutureDateIso(daysAhead) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysAhead);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function getIstTimestampString() {
+            const istDate = new Date(Date.now() + 5.5 * 3600 * 1000);
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            return `${String(istDate.getUTCDate()).padStart(2,'0')} ${months[istDate.getUTCMonth()]} ${istDate.getUTCFullYear()}, ${String(istDate.getUTCHours()).padStart(2,'0')}:${String(istDate.getUTCMinutes()).padStart(2,'0')}:${String(istDate.getUTCSeconds()).padStart(2,'0')} IST`;
+        }
+        function generateAirlinePnr() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let pnr = '';
+            for (let i = 0; i < 6; i++) pnr += chars.charAt(Math.floor(Math.random() * chars.length));
+            return pnr;
+        }
+        function showToast(msg, type = 'info', durationMs = 3400) {
+            let stack = document.getElementById('skyair-toast-stack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'skyair-toast-stack';
+                document.body.appendChild(stack);
+            }
+            const bg = type === 'error' ? '#e11d48' : (type === 'success' ? '#059669' : (type === 'warning' ? '#d97706' : '#081B33'));
+            const el = document.createElement('div');
+            el.className = 'sky-toast-item';
+            el.style.background = bg;
+            el.innerHTML = `<span>${msg}</span>`;
+            stack.appendChild(el);
+            setTimeout(() => el.remove(), durationMs);
+        }
+        function showWalletToast(msg, type = 'info') { showToast(msg, type); }
+
+        function loadAdminSettings() {
+            const defaults = {
+                discountPercent: 35,
+                promoCode: 'SKYAIR35',
+                upiId: 'skyair@upi',
+                upiHighlightText: 'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!',
+                walletBonusPercent: 5,
+                fareLockFee: 199,
+                signupBonusAmount: 200,
+                scratchMaxBonus: 200,
+                fontScale: 92,
+                useCustomTheme: false,
+                colors: {
+                    midnight: '#081B33', skyblue: '#087EBD', aqua: '#32C5D2', sunrise: '#FFB547',
+                    primary: '#087EBD', hover: '#066699', dark: '#081B33', light: '#f0f9ff', brandText: '#081B33'
+                }
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem('skyair_admin_settings') || '{}');
+                return {
+                    ...defaults,
+                    ...saved,
+                    colors: { ...defaults.colors, ...(saved.colors || {}) }
+                };
+            } catch (_) { return defaults; }
+        }
+        let adminSettings = loadAdminSettings();
+
+        function isAdminAuthenticated() {
+            if (!firebaseAuth || !firebaseAuth.currentUser) return false;
+            const email = (firebaseAuth.currentUser.email || '').toLowerCase();
+            if (AUTHORIZED_ADMIN_EMAILS.length > 0) {
+                return AUTHORIZED_ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
+            }
+            return sessionStorage.getItem('skyair_admin_verified_uid') === firebaseAuth.currentUser.uid;
+        }
+
+        async function verifyAdminPassword(e) {
+            e.preventDefault();
+            const email = (document.getElementById('admin-email-input')?.value || '').trim();
+            const password = document.getElementById('admin-pass-input')?.value || '';
+            const errorEl = document.getElementById('admin-pass-error');
+            const submitBtn = document.getElementById('admin-login-submit-btn');
+            if (!firebaseAuth) {
+                errorEl.textContent = 'Firebase Auth is not initialized.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            errorEl.classList.add('hidden');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying...'; }
+            try {
+                const cred = await firebaseAuth.signInWithEmailAndPassword(email, password);
+                const loggedEmail = (cred?.user?.email || '').toLowerCase();
+                if (AUTHORIZED_ADMIN_EMAILS.length > 0 && !AUTHORIZED_ADMIN_EMAILS.map(x => x.toLowerCase()).includes(loggedEmail)) {
+                    await firebaseAuth.signOut().catch(() => {});
+                    throw new Error('NOT_AUTHORIZED_ADMIN');
+                }
+                if (cred?.user?.uid) sessionStorage.setItem('skyair_admin_verified_uid', cred.user.uid);
+                document.getElementById('admin-pass-input').value = '';
+                showAdminWorkspace();
+            } catch (err) {
+                errorEl.textContent = 'Invalid admin email or password.';
+                errorEl.classList.remove('hidden');
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Dashboard'; }
+            }
+        }
+
+        async function logoutAdminSession() {
+            try { sessionStorage.removeItem('skyair_admin_verified_uid'); } catch (_) {}
+            try { if (firebaseAuth) await firebaseAuth.signOut(); } catch (_) {}
+            document.getElementById('admin-page-view').classList.add('hidden');
+            document.getElementById('admin-login-gate').classList.remove('hidden');
+            showToast('Admin signed out.', 'info');
+        }
+
+        function closeAdminPage() {
+            window.location.href = 'index.html';
+        }
+
+        function toggleAdminMobileSidebar() {
+            const sb = document.getElementById('admin-sidebar');
+            if (!sb) return;
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('flex');
+        }
+
+        function previewFontScale(val) {
+            const num = Math.max(75, Math.min(115, parseInt(val, 10) || 92));
+            const disp = document.getElementById('admin-font-scale-display');
+            if (disp) disp.textContent = `${num}%`;
+        }
+        function syncColorHex(key, val) {
+            const clean = val.trim();
+            if (/^#[0-9A-Fa-f]{6}$/.test(clean)) {
+                const picker = document.getElementById(`admin-color-${key}`);
+                if (picker) picker.value = clean;
+            }
+        }
+        function setAdminColorInputs(primary, hover, dark, light, brandText, useCustom, midnight = '#081B33', skyblue = '#087EBD', aqua = '#32C5D2', sunrise = '#FFB547') {
+            const map = { primary, hover, dark, light, brandtext: brandText, midnight, skyblue, aqua, sunrise };
+            Object.entries(map).forEach(([k, hex]) => {
+                const cEl = document.getElementById(`admin-color-${k}`);
+                const hEl = document.getElementById(`admin-hex-${k}`);
+                if (cEl) cEl.value = hex;
+                if (hEl) hEl.value = hex;
+            });
+            const chk = document.getElementById('admin-use-custom-theme');
+            if (chk) chk.checked = Boolean(useCustom);
+        }
+        function applyThemePreset(presetName) {
+            if (presetName === 'SKYAIR_OFFICIAL') {
+                setAdminColorInputs('#087EBD', '#066699', '#081B33', '#f0f9ff', '#081B33', true, '#081B33', '#087EBD', '#32C5D2', '#FFB547');
+            } else if (presetName === 'ORANGE_PRO') {
+                setAdminColorInputs('#ff6d01', '#e65700', '#272c33', '#fff4eb', '#0B1F3A', true, '#081B33', '#087EBD', '#32C5D2', '#FFB547');
+            } else {
+                setAdminColorInputs('#001b94', '#1e3a8a', '#0f172a', '#eef6ff', '#0B1F3A', false, '#081B33', '#087EBD', '#32C5D2', '#FFB547');
+            }
+        }
+
+        function populateAdminSettingsInputs() {
+            document.getElementById('admin-discount-percent').value = adminSettings.discountPercent;
+            document.getElementById('admin-promo-code-input').value = adminSettings.promoCode;
+            document.getElementById('admin-upi-id-input').value = adminSettings.upiId;
+            document.getElementById('admin-upi-highlight-input').value = adminSettings.upiHighlightText || '';
+            document.getElementById('admin-wallet-bonus-percent').value = adminSettings.walletBonusPercent ?? 5;
+            document.getElementById('admin-wallet-bonus-panel-input').value = adminSettings.walletBonusPercent ?? 5;
+            const liveBadge = document.getElementById('admin-wallet-bonus-live-badge');
+            if (liveBadge) liveBadge.textContent = `Active: ${adminSettings.walletBonusPercent ?? 5}% Bonus`;
+            document.getElementById('admin-fare-lock-fee').value = adminSettings.fareLockFee ?? 199;
+            document.getElementById('admin-signup-bonus-amount').value = adminSettings.signupBonusAmount ?? 200;
+            document.getElementById('admin-scratch-max-bonus').value = adminSettings.scratchMaxBonus ?? 200;
+
+            const fScale = adminSettings.fontScale || 92;
+            document.getElementById('admin-font-scale-input').value = fScale;
+            document.getElementById('admin-font-scale-display').textContent = `${fScale}%`;
+
+            const c = adminSettings.colors || {};
+            setAdminColorInputs(
+                c.primary || '#087EBD', c.hover || '#066699', c.dark || '#081B33', c.light || '#f0f9ff', c.brandText || '#081B33',
+                adminSettings.useCustomTheme, c.midnight || '#081B33', c.skyblue || '#087EBD', c.aqua || '#32C5D2', c.sunrise || '#FFB547'
+            );
+            ['midnight', 'skyblue', 'aqua', 'sunrise', 'primary', 'hover', 'dark', 'light', 'brandtext'].forEach(k => {
+                const picker = document.getElementById(`admin-color-${k}`);
+                const hexBox = document.getElementById(`admin-hex-${k}`);
+                if (picker && hexBox) picker.oninput = () => { hexBox.value = picker.value.toUpperCase(); };
+            });
+        }
+
+        function showAdminWorkspace() {
+            document.getElementById('admin-login-gate').classList.add('hidden');
+            document.getElementById('admin-page-view').classList.remove('hidden');
+            const adminEmailEl = document.getElementById('admin-sidebar-email');
+            if (adminEmailEl && firebaseAuth?.currentUser?.email) adminEmailEl.textContent = firebaseAuth.currentUser.email;
+            populateAdminSettingsInputs();
+            initAdminRealtimeListeners();
+            switchAdminSection('overview');
+            refreshAllAdminData();
+        }
+
+        function switchAdminSection(sectionKey) {
+            const titles = {
+                overview: 'Dashboard / Overview', bookings: 'Bookings', utr: 'UTR Management',
+                wallet: 'Wallet Requests', refunds: 'Refund Management', customers: 'Customer Management',
+                searches: 'Flight Search History', theme: 'Theme & Colors', settings: 'Settings'
+            };
+            Object.keys(titles).forEach(k => {
+                document.getElementById(`admin-sec-${k}`)?.classList.toggle('hidden', k !== sectionKey);
+                document.getElementById(`adm-nav-${k}`)?.classList.toggle('active', k === sectionKey);
+            });
+            const titleEl = document.getElementById('admin-active-section-title');
+            if (titleEl) titleEl.textContent = titles[sectionKey] || 'Dashboard';
+            if (window.innerWidth < 1024) {
+                const sb = document.getElementById('admin-sidebar');
+                if (sb && !sb.classList.contains('hidden')) { sb.classList.add('hidden'); sb.classList.remove('flex'); }
+            }
+            if (sectionKey === 'bookings') loadAdminAllBookings();
+            if (sectionKey === 'customers') loadAdminCustomersList();
+            if (sectionKey === 'refunds') loadAdminRefundCases();
+            if (sectionKey === 'searches') loadAdminRecentSearches();
+            if (sectionKey === 'utr') renderAdminUtrHistory();
+            if (sectionKey === 'wallet') loadAdminWalletRequests();
+        }
+
+        let listenersAttached = false;
+        function initAdminRealtimeListeners() {
+            if (!firebaseDb || listenersAttached) return;
+            listenersAttached = true;
+            firebaseDb.collection('skyair_config').doc('settings').onSnapshot((docSnap) => {
+                if (docSnap.exists) {
+                    const data = docSnap.data() || {};
+                    adminSettings = { ...adminSettings, ...data, colors: { ...adminSettings.colors, ...(data.colors || {}) } };
+                    try { localStorage.setItem('skyair_admin_settings', JSON.stringify(adminSettings)); } catch (_) {}
+                    populateAdminSettingsInputs();
+                }
+            }, () => {});
+
+            firebaseDb.collection('skyair_utr_records').orderBy('createdAtMs', 'desc').limit(100).onSnapshot((snap) => {
+                const arr = [];
+                snap.forEach(d => arr.push(d.data()));
+                verifiedUtrList = arr;
+                try { localStorage.setItem('skyair_utr_history', JSON.stringify(verifiedUtrList)); } catch (_) {}
+                renderAdminUtrHistory();
+                const kpiTotal = document.getElementById('adm-kpi-total-bookings');
+                const kpiPending = document.getElementById('adm-kpi-pending-utr');
+                if (kpiTotal) kpiTotal.textContent = verifiedUtrList.length;
+                if (kpiPending) kpiPending.textContent = verifiedUtrList.filter(i => i.status !== 'CONFIRMED').length;
+            }, () => {});
+        }
+
+        function saveAdminSettings() {
+            const disc = Math.max(0, Math.min(90, parseInt(document.getElementById('admin-discount-percent').value, 10) || 0));
+            const code = (document.getElementById('admin-promo-code-input').value || 'SKYAIR35').trim().toUpperCase();
+            const upi = (document.getElementById('admin-upi-id-input').value || 'skyair@upi').trim();
+            const highlightText = (document.getElementById('admin-upi-highlight-input').value || `UPI Offer: Get Flat ${disc}% OFF with code ${code} | Zero Convenience Fee on UPI!`).trim();
+            const walletBonusPercent = Math.max(0, Math.min(50, parseFloat(document.getElementById('admin-wallet-bonus-percent')?.value) || 0));
+            const fareLockFee = Math.max(0, Math.min(2000, parseInt(document.getElementById('admin-fare-lock-fee')?.value, 10) || 0));
+            const signupBonusAmount = Math.max(0, Math.min(5000, parseInt(document.getElementById('admin-signup-bonus-amount')?.value, 10) || 0));
+            const scratchMaxBonus = Math.max(0, Math.min(2000, parseInt(document.getElementById('admin-scratch-max-bonus')?.value, 10) || 0));
+            const fontScale = Math.max(75, Math.min(115, parseInt(document.getElementById('admin-font-scale-input').value, 10) || 92));
+            const useCustomTheme = Boolean(document.getElementById('admin-use-custom-theme').checked);
+            const colors = {
+                midnight: document.getElementById('admin-color-midnight')?.value || '#081B33',
+                skyblue: document.getElementById('admin-color-skyblue')?.value || '#087EBD',
+                aqua: document.getElementById('admin-color-aqua')?.value || '#32C5D2',
+                sunrise: document.getElementById('admin-color-sunrise')?.value || '#FFB547',
+                primary: document.getElementById('admin-color-primary').value || '#087EBD',
+                hover: document.getElementById('admin-color-hover').value || '#066699',
+                dark: document.getElementById('admin-color-dark').value || '#081B33',
+                light: document.getElementById('admin-color-light').value || '#f0f9ff',
+                brandText: document.getElementById('admin-color-brandtext').value || '#081B33'
+            };
+
+            adminSettings = {
+                discountPercent: disc, promoCode: code, upiId: upi, upiHighlightText: highlightText,
+                walletBonusPercent, fareLockFee, signupBonusAmount, scratchMaxBonus,
+                fontScale, useCustomTheme, colors
+            };
+            try {
+                localStorage.setItem('skyair_admin_settings', JSON.stringify(adminSettings));
+                localStorage.setItem(FARE_LOCK_FEE_KEY, String(fareLockFee));
+                localStorage.setItem(SIGNUP_BONUS_KEY, String(signupBonusAmount));
+                localStorage.setItem(SCRATCH_MAX_KEY, String(scratchMaxBonus));
+            } catch (_) {}
+            if (firebaseDb) {
+                firebaseDb.collection('skyair_config').doc('settings').set(adminSettings, { merge: true }).catch(() => {});
+            }
+            populateAdminSettingsInputs();
+            document.getElementById('admin-save-msg')?.classList.remove('hidden');
+            document.getElementById('admin-theme-save-msg')?.classList.remove('hidden');
+            showToast('Admin settings saved & synced live!', 'success');
+        }
+
+        function setAdminBonusPreset(val) {
+            const inp = document.getElementById('admin-wallet-bonus-panel-input');
+            if (inp) inp.value = val;
+            saveAdminWalletBonusOnly();
+        }
+        function saveAdminWalletBonusOnly() {
+            const raw = document.getElementById('admin-wallet-bonus-panel-input')?.value ?? 5;
+            const bonusPct = Math.max(0, Math.min(50, parseFloat(raw) || 0));
+            adminSettings.walletBonusPercent = bonusPct;
+            try { localStorage.setItem('skyair_admin_settings', JSON.stringify(adminSettings)); } catch (_) {}
+            if (firebaseDb) {
+                firebaseDb.collection('skyair_config').doc('settings').set({ walletBonusPercent: bonusPct }, { merge: true }).catch(() => {});
+            }
+            populateAdminSettingsInputs();
+            const msgEl = document.getElementById('admin-wallet-bonus-saved-msg');
+            if (msgEl) {
+                msgEl.textContent = `✓ Wallet UPI Bonus updated to ${bonusPct}%!`;
+                msgEl.classList.remove('hidden');
+                setTimeout(() => msgEl.classList.add('hidden'), 3000);
+            }
+            showToast(`Wallet UPI Bonus set to ${bonusPct}%!`, 'success');
+        }
+
+        function refreshAllAdminData() {
+            renderAdminUtrHistory();
+            loadAdminAllBookings();
+            loadAdminRefundCases();
+            loadAdminCustomersList();
+            loadAdminRecentSearches();
+            renderAdminLiveAnalytics();
+        }
+
+        function renderAdminUtrHistory() {
+            const adminListEl = document.getElementById('admin-utr-history-list');
+            const pendingBadge = document.getElementById('admin-pending-badge');
+            if (!adminListEl) return;
+            const pendingCount = verifiedUtrList.filter(i => i.status !== 'CONFIRMED').length;
+            if (pendingBadge) pendingBadge.textContent = `${pendingCount} Pending UTR`;
+            if (verifiedUtrList.length === 0) {
+                adminListEl.innerHTML = `<p class="text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200">No customer has submitted a UTR yet.</p>`;
+                return;
+            }
+            adminListEl.innerHTML = verifiedUtrList.map(item => {
+                const isConfirmed = item.status === 'CONFIRMED';
+                return `
+                    <div class="bg-slate-50 border ${isConfirmed ? 'border-emerald-200' : 'border-amber-300'} rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-black text-sm text-slate-900">UTR: ${item.utr}</span>
+                                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${isConfirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                    ${isConfirmed ? `CONFIRMED • PNR: ${item.pnr}` : 'PENDING CONFIRMATION'}
+                                </span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800">${item.passengerName || 'Passenger'} • ${item.route} • Paid: <span class="text-emerald-700">₹${Number(item.paidAmount || 0).toLocaleString('en-IN')}</span></p>
+                            <p class="text-[11px] text-slate-500">To UPI: ${item.merchantUpi || '--'} • ${item.verifiedAt || ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${!isConfirmed ? `
+                                <button type="button" onclick="adminConfirmUtrAndGenerateTicket('${item.utr}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-sm transition">
+                                    <i class="fa-solid fa-circle-check mr-1"></i> Confirm UTR &amp; Generate PNR Ticket
+                                </button>` : `
+                                <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl"><i class="fa-solid fa-check-double mr-1"></i> PNR ${item.pnr} Issued</span>`}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function adminConfirmUtrAndGenerateTicket(utrCode) {
+            if (!isAdminAuthenticated()) return;
+            const idx = verifiedUtrList.findIndex(r => r.utr === utrCode);
+            if (idx === -1) return;
+            const record = verifiedUtrList[idx];
+            const confirmedPnr = record.pnr || generateAirlinePnr();
+            record.status = 'CONFIRMED';
+            record.pnr = confirmedPnr;
+            record.confirmedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+            if (record.bookingData) {
+                record.bookingData.status = 'CONFIRMED';
+                record.bookingData.pnr = confirmedPnr;
+            }
+            verifiedUtrList[idx] = record;
+            if (firebaseDb) {
+                await firebaseDb.collection('skyair_utr_records').doc(record.utr).set(record, { merge: true }).catch(() => {});
+                if (record.bookingData?.pnr) {
+                    await firebaseDb.collection('skyair_customer_bookings').doc(record.bookingData.pnr).set(record.bookingData, { merge: true }).catch(() => {});
+                }
+            }
+            renderAdminUtrHistory();
+            loadAdminAllBookings();
+            showToast(`UTR ${utrCode} Confirmed! PNR ${confirmedPnr} Ticket Issued.`, 'success');
+        }
+
+        async function loadAdminAllBookings() {
+            const container = document.getElementById('admin-all-bookings-list');
+            if (!container || !isAdminAuthenticated()) return;
+            container.innerHTML = `<p class="text-slate-500">Loading customer bookings...</p>`;
+            const map = new Map();
+            verifiedUtrList.forEach(r => { if (r.bookingData?.pnr) map.set(r.bookingData.pnr, r.bookingData); });
+            try {
+                if (firebaseDb) {
+                    const snap = await firebaseDb.collection('skyair_customer_bookings').orderBy('createdAtMs', 'desc').limit(50).get();
+                    snap.forEach(doc => { const d = doc.data(); if (d && d.pnr) map.set(d.pnr, d); });
+                }
+            } catch (_) {}
+            const rows = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const kpiTotal = document.getElementById('adm-kpi-total-bookings');
+            if (kpiTotal) kpiTotal.textContent = rows.length;
+            if (rows.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 py-3">No genuine bookings recorded yet.</p>`;
+                return;
+            }
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                            <th class="py-2 pr-3">PNR</th><th class="py-2 pr-3">Route &amp; Date</th>
+                            <th class="py-2 pr-3">Passenger / Email</th><th class="py-2 pr-3">Amount</th>
+                            <th class="py-2 pr-3">Status</th><th class="py-2 pr-3 text-right">Recovery Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/70">
+                        ${rows.map(b => {
+                            const flt = b.flight || {};
+                            const stColor = b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : (b.status === 'PENDING_PAYMENT' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+                            return `<tr class="hover:bg-slate-50">
+                                <td class="py-2.5 pr-3 font-mono font-bold text-[#081B33]">${b.pnr}</td>
+                                <td class="py-2.5 pr-3 font-semibold text-slate-800 whitespace-nowrap">${flt.originCode || '--'} → ${flt.destCode || '--'} (${flt.date || '--'})</td>
+                                <td class="py-2.5 pr-3 text-slate-700">${b.passengers?.[0]?.name || 'Passenger'}<br><span class="text-[10px] text-slate-500">${b.customerEmail || b.email || '--'}</span></td>
+                                <td class="py-2.5 pr-3 font-bold text-slate-900">₹${Number(b.totalPaid || 0).toLocaleString('en-IN')}</td>
+                                <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${stColor}">${b.status || 'PENDING'}</span></td>
+                                <td class="py-2.5 pr-3 text-right whitespace-nowrap">
+                                    ${String(b.status || '').toUpperCase() !== 'CONFIRMED'
+                                        ? `<button type="button" onclick="recoverPendingBookingOnWhatsApp('${String(b.pnr || '').replace(/'/g, '')}', '${String(b.passengers?.[0]?.name || 'Traveller').replace(/'/g, '')}', '${String(b.phone || b.contactPhone || '').replace(/'/g, '')}', '${String(flt.originCode || '').replace(/'/g, '')} → ${String(flt.destCode || '').replace(/'/g, '')}', '${String(flt.date || '').replace(/'/g, '')}', ${Number(b.totalPaid || 0)})" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] shadow-2xs transition"><i class="fa-brands fa-whatsapp text-xs"></i> Recover on WhatsApp</button>`
+                                        : `<span class="text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i>Ticket Issued</span>`}
+                                </td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>`;
+        }
+
+        function recoverPendingBookingOnWhatsApp(pnr, passengerName, rawPhone, route, travelDate, amount) {
+            const digits = String(rawPhone || '').replace(/\D/g, '');
+            let waPhone = digits.length === 10 ? '91' + digits : digits;
+            const safeName = (passengerName || 'Traveller').trim();
+            const safeRoute = (route || 'your flight').trim();
+            const msg = [
+                `Hi ${safeName} 👋,`,
+                `Aapki SkyAir India flight booking (${safeRoute}${travelDate ? ', Date: ' + travelDate : ''}) abhi *PENDING* hai (Ref PNR: *${pnr}*).`,
+                `Aapki seat hold par hai — agle 15 minutes me booking complete karne par aapko *Extra ₹200 OFF* + *Zero UPI Fee* milega! ✈️`,
+                `Complete Booking Now: https://flyskyair.shop`,
+                `Kisi bhi help ke liye yahin reply karein.`
+            ].join('\n');
+            if (!waPhone) {
+                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).catch(() => {});
+                showToast('Mobile missing — Recovery message copied to clipboard!', 'warning', 4500);
+                return;
+            }
+            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        function getLocalWalletStore() { try { return JSON.parse(localStorage.getItem('skyair_wallet_balances') || '{}'); } catch (_) { return {}; } }
+        function setLocalWalletBalance(uid, balance) { try { const s = getLocalWalletStore(); s[uid] = Math.max(0, Math.round(Number(balance) || 0)); localStorage.setItem('skyair_wallet_balances', JSON.stringify(s)); } catch (_) {} }
+        function getLocalWalletRequests() { try { return JSON.parse(localStorage.getItem('skyair_wallet_requests') || '[]'); } catch (_) { return []; } }
+        function saveLocalWalletRequests(list) { try { localStorage.setItem('skyair_wallet_requests', JSON.stringify(list)); } catch (_) {} }
+
+        async function loadAdminWalletRequests() {
+            const container = document.getElementById('admin-wallet-requests-list');
+            if (!container || !isAdminAuthenticated()) return;
+            container.innerHTML = '<p class="text-slate-500">Loading wallet requests...</p>';
+            const map = new Map();
+            getLocalWalletRequests().filter(r => r.type !== 'DEBIT').forEach(r => map.set(r.id, r));
+            if (firebaseDb) {
+                try {
+                    const snap = await firebaseDb.collection('skyair_wallet_requests').orderBy('createdAtMs', 'desc').limit(50).get();
+                    snap.forEach(doc => { const d = doc.data(); if (d && d.type !== 'DEBIT') map.set(d.id || doc.id, d); });
+                } catch (_) {}
+            }
+            const rows = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            if (rows.length === 0) { container.innerHTML = '<p class="text-slate-500 py-3">No wallet top-up requests yet.</p>'; return; }
+            container.innerHTML = rows.map(r => {
+                const stBadge = r.status === 'APPROVED'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">APPROVED</span>'
+                    : (r.status === 'REJECTED'
+                        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">REJECTED</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">PENDING</span>');
+                const actionBtns = r.status === 'PENDING'
+                    ? `<div class="flex items-center gap-2 mt-2">
+                        <button type="button" onclick="adminHandleWalletRequest('${r.id}', 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition">Approve &amp; Credit ₹${Number(r.totalCredit || r.amount).toLocaleString('en-IN')}</button>
+                        <button type="button" onclick="adminHandleWalletRequest('${r.id}', 'REJECTED')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-3.5 py-1.5 rounded-lg text-xs transition">Reject</button>
+                       </div>` : '';
+                return `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-[#081B33]">${r.name || 'Customer'} (${r.email || '--'})</span>
+                        ${stBadge}
+                    </div>
+                    <div class="text-slate-600">UTR: <strong class="font-mono text-slate-900">${r.utr || '--'}</strong> • Paid: <strong>₹${Number(r.amount || 0).toLocaleString('en-IN')}</strong> • Bonus: <strong class="text-emerald-700">+₹${Number(r.bonusAmount || 0).toLocaleString('en-IN')} (${r.bonusPercent || 0}%)</strong> • Total Credit: <strong class="text-[#087EBD]">₹${Number(r.totalCredit || r.amount || 0).toLocaleString('en-IN')}</strong></div>
+                    <div class="text-[10px] text-slate-400">${r.createdAtIst || ''}</div>
+                    ${actionBtns}
+                </div>`;
+            }).join('');
+        }
+
+        async function adminHandleWalletRequest(reqId, newStatus) {
+            const list = getLocalWalletRequests();
+            let req = list.find(r => r.id === reqId);
+            if (!req && firebaseDb) {
+                try { const snap = await firebaseDb.collection('skyair_wallet_requests').doc(reqId).get(); if (snap.exists) req = snap.data(); } catch (_) {}
+            }
+            if (!req || req.status !== 'PENDING') return;
+            req.status = newStatus;
+            const idx = list.findIndex(r => r.id === reqId);
+            if (idx >= 0) list[idx] = req; else list.unshift(req);
+            saveLocalWalletRequests(list);
+            if (firebaseDb) await firebaseDb.collection('skyair_wallet_requests').doc(reqId).set({ status: newStatus }, { merge: true }).catch(() => {});
+            if (newStatus === 'APPROVED') {
+                const creditAmt = Math.round(Number(req.totalCredit || req.amount || 0));
+                let curBal = Number(getLocalWalletStore()[req.uid] || 0);
+                if (firebaseDb) {
+                    try { const wDoc = await firebaseDb.collection('skyair_wallets').doc(req.uid).get(); if (wDoc.exists && typeof wDoc.data().balance === 'number') curBal = wDoc.data().balance; } catch (_) {}
+                }
+                const nextBal = curBal + creditAmt;
+                setLocalWalletBalance(req.uid, nextBal);
+                if (firebaseDb) {
+                    await firebaseDb.collection('skyair_wallets').doc(req.uid).set({ uid: req.uid, email: req.email || '', balance: nextBal, updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+                }
+                showToast(`Approved! ₹${creditAmt.toLocaleString('en-IN')} credited to ${req.email}.`, 'success');
+            } else { showToast('Wallet request rejected.', 'info'); }
+            loadAdminWalletRequests();
+        }
+
+        async function handleAdminCreateRefundCase(e) {
+            e.preventDefault();
+            if (!isAdminAuthenticated() || !firebaseDb) return;
+            const email = (document.getElementById('admin-ref-email')?.value || '').trim().toLowerCase();
+            const pnr = (document.getElementById('admin-ref-pnr')?.value || '').trim().toUpperCase();
+            const caseNumber = (document.getElementById('admin-ref-case-no')?.value || '').trim().toUpperCase();
+            const status = document.getElementById('admin-ref-status')?.value || 'Initiated';
+            const requestDate = document.getElementById('admin-ref-date')?.value || getFutureDateIso(0);
+            const remarks = (document.getElementById('admin-ref-remarks')?.value || '').trim();
+            const fbEl = document.getElementById('admin-ref-feedback');
+            const btn = document.getElementById('admin-ref-submit-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Verifying Ownership...'; }
+            fbEl.classList.add('hidden');
+            try {
+                let matchedUid = '';
+                const bkSnap = await firebaseDb.collection('skyair_customer_bookings').where('pnr', '==', pnr).get();
+                bkSnap.forEach(doc => {
+                    const data = doc.data() || {};
+                    if ((data.customerEmail || data.email || '').toLowerCase() === email && data.customerUid) matchedUid = data.customerUid;
+                });
+                if (!matchedUid) {
+                    const utrMatch = verifiedUtrList.find(r => (r.pnr || '').toUpperCase() === pnr && ((r.bookingData?.customerEmail || r.bookingData?.email || '').toLowerCase() === email) && r.bookingData?.customerUid);
+                    if (utrMatch) matchedUid = utrMatch.bookingData.customerUid;
+                }
+                if (!matchedUid) {
+                    fbEl.textContent = `✕ Ownership verification failed: No verified account found matching ${email} and PNR ${pnr}.`;
+                    fbEl.className = 'text-xs font-bold text-rose-600 block';
+                    return;
+                }
+                await firebaseDb.collection('skyair_refunds').doc(caseNumber).set({
+                    caseNumber, pnr, customerEmail: email, customerUid: matchedUid, status, requestDate, remarks,
+                    updatedAtIst: getIstTimestampString(), createdAtMs: Date.now()
+                }, { merge: true });
+                fbEl.textContent = `✓ Refund Case #${caseNumber} saved and linked to ${email}.`;
+                fbEl.className = 'text-xs font-bold text-emerald-700 block';
+                document.getElementById('admin-refund-form')?.reset();
+                loadAdminRefundCases();
+            } catch (err) {
+                fbEl.textContent = `✕ Error: ${err?.message || 'Permission denied'}`;
+                fbEl.className = 'text-xs font-bold text-rose-600 block';
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Verify Ownership &amp; Save Refund Case'; }
+            }
+        }
+
+        async function loadAdminRefundCases() {
+            const container = document.getElementById('admin-refund-cases-list');
+            if (!container || !isAdminAuthenticated() || !firebaseDb) return;
+            container.innerHTML = `<p class="text-slate-500">Loading refund cases...</p>`;
+            try {
+                const snap = await firebaseDb.collection('skyair_refunds').orderBy('createdAtMs', 'desc').limit(30).get();
+                const cases = [];
+                snap.forEach(doc => cases.push(doc.data()));
+                const kpiRef = document.getElementById('adm-kpi-refunds');
+                if (kpiRef) kpiRef.textContent = cases.length;
+                if (cases.length === 0) { container.innerHTML = `<p class="text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">No refund cases created yet.</p>`; return; }
+                const statuses = ['Initiated', 'Under Review', 'Approved - Processing', 'Refund Completed', 'Rejected'];
+                container.innerHTML = cases.map(rc => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-mono font-extrabold text-[#081B33]">Case #${rc.caseNumber}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#081B33]">PNR: ${rc.pnr}</span>
+                            </div>
+                            <p class="text-slate-700 font-semibold">${rc.customerEmail} • Requested: ${rc.requestDate}</p>
+                            ${rc.remarks ? `<p class="text-[11px] text-slate-500">Remarks: ${rc.remarks}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <select id="admin-ref-upd-status-${rc.caseNumber}" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none">
+                                ${statuses.map(st => `<option value="${st}" ${rc.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                            <button type="button" onclick="adminUpdateRefundCaseStatus('${rc.caseNumber}')" class="bg-[#081B33] hover:bg-[#087EBD] text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Update</button>
+                        </div>
+                    </div>`).join('');
+            } catch (err) {
+                container.innerHTML = `<p class="text-rose-600">Unable to load refund cases: ${err?.message || 'Error'}</p>`;
+            }
+        }
+
+        async function adminUpdateRefundCaseStatus(caseNumber) {
+            if (!isAdminAuthenticated() || !firebaseDb) return;
+            const newStatus = document.getElementById(`admin-ref-upd-status-${caseNumber}`)?.value;
+            if (!newStatus) return;
+            try {
+                await firebaseDb.collection('skyair_refunds').doc(caseNumber).set({ status: newStatus, updatedAtIst: getIstTimestampString() }, { merge: true });
+                showToast(`Refund Case #${caseNumber} updated to "${newStatus}".`, 'success');
+                loadAdminRefundCases();
+            } catch (err) { showToast(`Update failed: ${err?.message || 'Error'}`, 'error'); }
+        }
+
+        async function loadAdminCustomersList() {
+            const container = document.getElementById('admin-customers-list');
+            if (!container || !isAdminAuthenticated() || !firebaseDb) return;
+            container.innerHTML = `<p class="text-slate-500">Loading registered customers...</p>`;
+            try {
+                const snap = await firebaseDb.collection('skyair_users').orderBy('createdAtMs', 'desc').limit(50).get();
+                const users = [];
+                snap.forEach(doc => users.push(doc.data()));
+                const kpiCust = document.getElementById('adm-kpi-customers');
+                if (kpiCust) kpiCust.textContent = users.length;
+                if (users.length === 0) { container.innerHTML = `<p class="text-slate-500 py-3">No registered customer profiles yet.</p>`; return; }
+                container.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500"><th class="py-2 pr-3">Name</th><th class="py-2 pr-3">Email ID</th><th class="py-2 pr-3">Mobile</th><th class="py-2">Joined (IST)</th></tr></thead><tbody class="divide-y divide-slate-200/70">${users.map(u => `<tr class="hover:bg-slate-50"><td class="py-2.5 pr-3 font-bold text-[#081B33]">${u.name || '--'}</td><td class="py-2.5 pr-3 text-slate-700">${u.email || '--'}</td><td class="py-2.5 pr-3 font-mono text-slate-700">${u.mobile || '--'}</td><td class="py-2.5 text-slate-500 whitespace-nowrap">${u.createdAtIst || '--'}</td></tr>`).join('')}</tbody></table>`;
+            } catch (err) { container.innerHTML = `<p class="text-rose-600">Unable to load customers: ${err?.message || 'Error'}</p>`; }
+        }
+
+        async function loadAdminRecentSearches() {
+            const container = document.getElementById('admin-recent-searches-list');
+            if (!container || !isAdminAuthenticated()) return;
+            container.innerHTML = `<p class="text-slate-500">Fetching latest 20 genuine flight searches...</p>`;
+            let searches = [];
+            try {
+                if (firebaseDb) {
+                    const snap = await firebaseDb.collection('skyair_recent_searches').orderBy('createdAtMs', 'desc').limit(20).get();
+                    snap.forEach(doc => searches.push(doc.data()));
+                }
+            } catch (_) {}
+            if (searches.length === 0) { container.innerHTML = `<p class="text-slate-500 py-2">No genuine customer flight searches recorded yet.</p>`; return; }
+            container.innerHTML = `<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-200 text-[11px] uppercase text-slate-500"><th class="py-2 pr-3">Route</th><th class="py-2 pr-3">Journey Date</th><th class="py-2 pr-3">Passengers</th><th class="py-2 pr-3">Search Time (IST)</th><th class="py-2">Customer</th></tr></thead><tbody class="divide-y divide-slate-200/70">${searches.slice(0,20).map(s => `<tr class="hover:bg-white"><td class="py-2 pr-3 font-bold text-slate-900 whitespace-nowrap">${s.route || `${s.origin} → ${s.destination}`}</td><td class="py-2 pr-3 text-slate-700 whitespace-nowrap">${s.journeyDate || '--'}</td><td class="py-2 pr-3 text-slate-700 whitespace-nowrap">${s.passengerCount || 1} Pax</td><td class="py-2 pr-3 text-slate-600 whitespace-nowrap">${s.searchTimeIst || '--'}</td><td class="py-2 text-slate-700">${s.customerEmail || 'Guest'}</td></tr>`).join('')}</tbody></table>`;
+        }
+
+        async function purgeExpiredAnalyticsOlderThan7Days() {
+            const cutoff = Date.now() - SEVEN_DAYS_MS;
+            if (firebaseDb && isAdminAuthenticated()) {
+                try {
+                    const oldSnap = await firebaseDb.collection('skyair_site_visits').where('createdAtMs', '<', cutoff).limit(100).get();
+                    const batch = firebaseDb.batch();
+                    let delCount = 0;
+                    oldSnap.forEach(doc => { batch.delete(doc.ref); delCount++; });
+                    if (delCount > 0) await batch.commit();
+                } catch (_) {}
+            }
+        }
+
+        function setAdminAnalyticsRange(days) {
+            currentAdminAnalyticsDays = days;
+            [1, 3, 7].forEach(d => {
+                const btn = document.getElementById(`adm-range-${d}d`);
+                if (!btn) return;
+                btn.className = d === days
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#081B33] text-white transition'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            });
+            renderAdminLiveAnalytics();
+        }
+
+        async function renderAdminLiveAnalytics() {
+            const visEl = document.getElementById('adm-ana-visitors');
+            const visSubEl = document.getElementById('adm-ana-visitors-sub');
+            const revEl = document.getElementById('adm-ana-revenue');
+            const bkEl = document.getElementById('adm-ana-bookings');
+            const splitEl = document.getElementById('adm-ana-split');
+            const chartEl = document.getElementById('adm-ana-chart-bars');
+            if (!visEl || !chartEl) return;
+            await purgeExpiredAnalyticsOlderThan7Days();
+            const now = Date.now();
+            const days = currentAdminAnalyticsDays || 1;
+            const windowStart = now - (days * 86400000);
+            const visitMap = new Map();
+            if (firebaseDb) {
+                try {
+                    const snap = await firebaseDb.collection('skyair_site_visits').where('createdAtMs', '>=', windowStart).get();
+                    snap.forEach(doc => { const d = doc.data(); if (d?.id) visitMap.set(d.id, d); });
+                } catch (_) {}
+            }
+            const visits = Array.from(visitMap.values()).filter(v => (v.createdAtMs || 0) >= windowStart);
+            const bkMap = new Map();
+            verifiedUtrList.forEach(r => { if (r.bookingData?.pnr) bkMap.set(r.bookingData.pnr, { ...r.bookingData, createdAtMs: r.bookingData.createdAtMs || r.createdAtMs || now, status: r.status || r.bookingData.status }); });
+            if (firebaseDb) {
+                try {
+                    const bSnap = await firebaseDb.collection('skyair_customer_bookings').where('createdAtMs', '>=', windowStart).get();
+                    bSnap.forEach(doc => { const d = doc.data(); if (d?.pnr) bkMap.set(d.pnr, d); });
+                } catch (_) {}
+            }
+            const bookings = Array.from(bkMap.values()).filter(b => (b.createdAtMs || 0) >= windowStart);
+            let confirmedRev = 0, upiCount = 0, walletCount = 0;
+            bookings.forEach(b => {
+                if (String(b.status || '').toUpperCase() === 'CONFIRMED') confirmedRev += Number(b.totalPaid || 0);
+                if (String(b.paymentMethod || '').toUpperCase().includes('WALLET')) walletCount++; else upiCount++;
+            });
+            visEl.textContent = visits.length.toLocaleString('en-IN');
+            if (visSubEl) visSubEl.textContent = days === 1 ? 'Last 24 hours' : `Last ${days} days`;
+            if (revEl) revEl.textContent = `₹${confirmedRev.toLocaleString('en-IN')}`;
+            if (bkEl) bkEl.textContent = bookings.length.toLocaleString('en-IN');
+            if (splitEl) splitEl.textContent = `UPI: ${upiCount} | Wallet: ${walletCount}`;
+
+            const buckets = [];
+            for (let i = days - 1; i >= 0; i--) {
+                const iso = new Date(now - i * 86400000 + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+                const label = `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+                const vCount = visits.filter(v => (v.dateIso || '') === iso).length;
+                const bCount = bookings.filter(b => new Date((b.createdAtMs || now) + 5.5 * 3600 * 1000).toISOString().slice(0, 10) === iso).length;
+                buckets.push({ label, vCount, bCount });
+            }
+            const maxVal = Math.max(1, ...buckets.map(b => Math.max(b.vCount, b.bCount)));
+            chartEl.className = 'grid gap-2 items-end h-36 pt-2';
+            chartEl.style.gridTemplateColumns = `repeat(${buckets.length}, minmax(0, 1fr))`;
+            chartEl.innerHTML = buckets.map(b => {
+                const vH = Math.max(8, Math.round((b.vCount / maxVal) * 90));
+                const bH = Math.max(8, Math.round((b.bCount / maxVal) * 90));
+                return `<div class="flex flex-col items-center justify-end h-full gap-1">
+                    <div class="flex items-end justify-center gap-1 w-full h-24">
+                        <div title="Visitors: ${b.vCount}" class="w-3.5 sm:w-5 bg-[#087EBD] rounded-t-md" style="height:${vH}%"></div>
+                        <div title="Bookings: ${b.bCount}" class="w-3.5 sm:w-5 bg-emerald-500 rounded-t-md" style="height:${bH}%"></div>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-600">${b.label}</span>
+                    <span class="text-[9px] text-slate-400">${b.vCount}v / ${b.bCount}b</span>
+                </div>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (firebaseAuth) {
+                firebaseAuth.onAuthStateChanged((user) => {
+                    if (user && isAdminAuthenticated()) showAdminWorkspace();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
