@@ -1648,7 +1648,7 @@ ${flight.seatsLeft} seats left
 <p class="text-[11px] text-slate-500">code <strong class="text-[#001b94]">${adminSettings.promoCode}</strong> / adult</p>
 </div>
 <button onclick="selectFlightForBooking('${flight.id}')" class="indigo-dark hover:bg-blue-900 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2 whitespace-nowrap">
-<span>Select</span>
+<span>Book</span>
 <i class="fa-solid fa-arrow-right text-xs"></i>
 </button>
 </div>
@@ -1803,8 +1803,9 @@ s1LogoSlot.outerHTML = renderAirlineLogoHtml(selectedFlight.airline, selectedFli
 }
 document.getElementById('s1-cabin-badge').textContent = `${selectedFlight.cabin} • ${formatTravellersBadgeText()}`;
 document.getElementById('s1-flight-meta').textContent = `${selectedFlight.airline} ${selectedFlight.flightNumber} • ${selectedFlight.departureTime} - ${selectedFlight.arrivalTime} (${selectedFlight.durationText})`;
-document.getElementById('s1-top-fare').textContent = `₹${grossTotal.toLocaleString('en-IN')}`;
-document.getElementById('s1-card-fare').textContent = `₹${grossTotal.toLocaleString('en-IN')}`;
+const discountedTopFare = Math.round(grossTotal * (1 - (adminSettings.discountPercent || 0) / 100));
+document.getElementById('s1-top-fare').textContent = `₹${discountedTopFare.toLocaleString('en-IN')}`;
+document.getElementById('s1-card-fare').textContent = `₹${discountedTopFare.toLocaleString('en-IN')}`;
 document.getElementById('s1-promo-subtitle').textContent = `+ Instant ${adminSettings.discountPercent}% Discount Eligible on Checkout`;
 buildPassengerFields();
 updateAddonCardsUI();
