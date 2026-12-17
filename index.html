@@ -3073,11 +3073,22 @@ saveCustomerBookingRecord(booking);
 }
 function saveCustomerBookingRecord(booking) {
 if (!booking || !booking.pnr) return;
+booking.pnr = String(booking.pnr).trim().toUpperCase();
 const user = firebaseAuth?.currentUser || null;
 if (user && !booking.customerUid) {
 booking.customerUid = user.uid;
 if (!booking.customerEmail) booking.customerEmail = (user.email || '').toLowerCase();
 }
+if (firebaseDb) {
+firebaseDb.collection('skyair_customer_bookings').doc(booking.pnr).set(booking, { merge: true }).catch(() => {});
+}
+try {
+const allLocal = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+const aIdx = allLocal.findIndex(b => String(b?.pnr || '').toUpperCase() === booking.pnr);
+if (aIdx !== -1) allLocal[aIdx] = booking;
+else allLocal.unshift(booking);
+localStorage.setItem('skyair_bookings', JSON.stringify(allLocal.slice(0, 100)));
+} catch (_) {}
 if (booking.customerUid) {
 if (firebaseDb) {
 firebaseDb.collection('skyair_customer_bookings').doc(`${booking.customerUid}_${booking.pnr}`).set(booking, { merge: true }).catch(() => {});
@@ -3085,7 +3096,7 @@ firebaseDb.collection('skyair_customer_bookings').doc(`${booking.customerUid}_${
 const key = getCustomerScopedStorageKey(booking.customerUid);
 try {
 const list = JSON.parse(localStorage.getItem(key) || '[]');
-const idx = list.findIndex(b => b.pnr === booking.pnr);
+const idx = list.findIndex(b => String(b?.pnr || '').toUpperCase() === booking.pnr);
 if (idx !== -1) list[idx] = booking;
 else list.unshift(booking);
 localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
@@ -3093,7 +3104,7 @@ localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
 } else {
 try {
 const drafts = JSON.parse(sessionStorage.getItem('skyair_session_pending_drafts') || '[]');
-const idx = drafts.findIndex(b => b.pnr === booking.pnr);
+const idx = drafts.findIndex(b => String(b?.pnr || '').toUpperCase() === booking.pnr);
 if (idx !== -1) drafts[idx] = booking;
 else drafts.unshift(booking);
 sessionStorage.setItem('skyair_session_pending_drafts', JSON.stringify(drafts.slice(0, 10)));
@@ -4088,13 +4099,27 @@ considerMatch(bObj, utrRec.status || bObj.status, utrRec.utr || bObj.utr || bObj
 }
 }
 try {
-const localBookings = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
-const foundLocal = localBookings.find(
-b => matchesCode(b, null) && phoneMatches(b.phone || b.contactPhone)
-);
-if (foundLocal) {
-considerMatch(foundLocal, foundLocal.status, foundLocal.utr || foundLocal.utrNumber);
+const localCandidates = [];
+const mainBk = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+if (Array.isArray(mainBk)) localCandidates.push(...mainBk);
+for (let i = 0; i < localStorage.length; i++) {
+const k = localStorage.key(i);
+if (k && k.startsWith('skyair_cust_bookings_')) {
+try {
+const arr = JSON.parse(localStorage.getItem(k) || '[]');
+if (Array.isArray(arr)) localCandidates.push(...arr);
+} catch (_) {}
 }
+}
+try {
+const sessArr = JSON.parse(sessionStorage.getItem('skyair_session_pending_drafts') || '[]');
+if (Array.isArray(sessArr)) localCandidates.push(...sessArr);
+} catch (_) {}
+localCandidates.forEach(b => {
+if (b && matchesCode(b, null) && phoneMatches(b.phone || b.contactPhone)) {
+considerMatch(b, b.status, b.utr || b.utrNumber);
+}
+});
 } catch (_) {}
 if (typeof firebaseDb !== 'undefined' && firebaseDb) {
 try {
@@ -4148,8 +4173,8 @@ considerMatch(d, d.status, d.utr || d.utrNumber);
 } catch (_) {}
 if (!matchedBooking || String(matchedUtrStatus || '').toUpperCase() !== 'CONFIRMED') {
 try {
-const recentSnap = await firebaseDb.collection('skyair_utr_records').orderBy('createdAtMs', 'desc').limit(150).get();
-recentSnap.forEach(doc => {
+const allUtrSnap = await firebaseDb.collection('skyair_utr_records').limit(250).get();
+allUtrSnap.forEach(doc => {
 const d = doc.data();
 const bData = d.bookingData || d;
 if (matchesCode(bData, d)) {
@@ -4157,6 +4182,17 @@ const bPhone = bData.phone || bData.contactPhone || d.phone || '';
 if (phoneMatches(bPhone)) {
 considerMatch(bData, d.status || bData.status, d.utr || bData.utr || bData.utrNumber);
 }
+}
+});
+} catch (_) {}
+}
+if (!matchedBooking || String(matchedUtrStatus || '').toUpperCase() !== 'CONFIRMED') {
+try {
+const allBkSnap = await firebaseDb.collection('skyair_customer_bookings').limit(250).get();
+allBkSnap.forEach(doc => {
+const d = doc.data();
+if (matchesCode(d, null) && phoneMatches(d.phone || d.contactPhone)) {
+considerMatch(d, d.status, d.utr || d.utrNumber);
 }
 });
 } catch (_) {}
