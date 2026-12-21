@@ -727,10 +727,31 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 </html>`;
 }
 if (isAirIndia) {
-const ticketNumber = `098 ${String(2160000000 + (pnr.charCodeAt(0) * 135791) % 799999999)}`;
-const paxUpperList = passengers.map(p => `${String(p.name || 'PASSENGER').toUpperCase()} (${String(p.category || 'ADT').slice(0,3).toUpperCase()})`).join(', ');
-const bookingStatusOk = isConfirmed ? 'OK (Confirmed)' : (isCancelled ? 'CANCELLED' : 'PENDING');
-return `<!DOCTYPE html>
+        const ticketNumber = `098 ${String(2160000000 + (pnr.charCodeAt(0) * 135791) % 799999999)}`;
+        const paxUpperList = passengers.map(p => `${String(p.name || 'PASSENGER').toUpperCase()} (${String(p.category || 'ADT').slice(0,3).toUpperCase()})`).join(', ');
+        const bookingStatusOk = isConfirmed ? 'OK' : (isCancelled ? 'CANCELLED' : 'PENDING');
+        const aiDateCompact = shortDate.replace(/\s+/g, '');
+        const aiDurCompact = (() => {
+            const m = /(\d+)h\s*(\d+)m/i.exec(durationText);
+            return m ? `${String(m[1]).padStart(2,'0')}:${String(m[2]).padStart(2,'0')}` : durationText;
+        })();
+        const aiFlightClean = flightNo.replace(/\s+/g, '');
+        const dgItems = [
+            { lbl: 'Poison', svg: '<circle cx="16" cy="14" r="5" fill="none" stroke="#374151" stroke-width="1.5"/><circle cx="14.3" cy="13.2" r="1" fill="#374151"/><circle cx="17.7" cy="13.2" r="1" fill="#374151"/><path d="M11 22l10-4M11 18l10 4" stroke="#374151" stroke-width="1.4" stroke-linecap="round"/>' },
+            { lbl: 'Flammable<br>gas', svg: '<path d="M16 7c2 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4.5 2.5-6 .2 1.8 1.2 2.5 1.5 2.5.5-2 .5-4.5 1-6.5z" fill="none" stroke="#374151" stroke-width="1.5"/>' },
+            { lbl: 'Corrosive<br>substances', svg: '<path d="M9 11l5 3-1.5 2.5-5-3zM18 11l4 2.5M14 19h9v3H14z" fill="none" stroke="#374151" stroke-width="1.4"/>' },
+            { lbl: 'Explosives', svg: '<circle cx="14" cy="18" r="4.5" fill="none" stroke="#374151" stroke-width="1.5"/><path d="M17.5 14.5l3-3M19 9v2M22 12h2M21 15l1.5 1.5" stroke="#374151" stroke-width="1.4" stroke-linecap="round"/>' },
+            { lbl: 'Flammable<br>material', svg: '<path d="M16 7c2.5 4 5 6 5 10a5 5 0 0 1-10 0c0-3 2-5 3-7 .5 2 1.5 2.5 2 2.5z" fill="none" stroke="#374151" stroke-width="1.5"/><line x1="10" y1="23" x2="22" y2="23" stroke="#374151" stroke-width="1.5"/>' },
+            { lbl: 'Lithium<br>batteries', svg: '<rect x="11" y="10" width="10" height="13" rx="1.5" fill="none" stroke="#374151" stroke-width="1.5"/><rect x="14" y="8" width="4" height="2" fill="#374151"/><path d="M14 15h4M16 13v4M14 20h4" stroke="#374151" stroke-width="1.3"/>' },
+            { lbl: 'Oxidizer', svg: '<circle cx="16" cy="18.5" r="4" fill="none" stroke="#374151" stroke-width="1.5"/><path d="M16 7c1.8 2.5 3.2 4 3.2 6.2a3.2 3.2 0 0 1-6.4 0C12.8 11 14.2 9.5 16 7z" fill="none" stroke="#374151" stroke-width="1.4"/>' },
+            { lbl: 'Magnetised<br>material', svg: '<path d="M11 11v7a5 5 0 0 0 10 0v-7h-3v7a2 2 0 0 1-4 0v-7z" fill="none" stroke="#374151" stroke-width="1.5"/><line x1="11" y1="14" x2="14" y2="14" stroke="#374151" stroke-width="1.4"/><line x1="18" y1="14" x2="21" y2="14" stroke="#374151" stroke-width="1.4"/>' },
+            { lbl: 'Flammable<br>liquids', svg: '<path d="M16 7c2 3.5 4.5 5.5 4.5 9.2a4.5 4.5 0 0 1-9 0C11.5 12.5 14 10.5 16 7z" fill="none" stroke="#374151" stroke-width="1.5"/><path d="M10 22.5c2-1 4-1 6 0s4 1 6 0" fill="none" stroke="#374151" stroke-width="1.4"/>' },
+            { lbl: 'Radioactive<br>materials', svg: '<circle cx="16" cy="16" r="2" fill="#374151"/><path d="M16 9a7 7 0 0 1 6 3.5l-3.5 2A3 3 0 0 0 16 13zM10 12.5A7 7 0 0 1 16 9v4a3 3 0 0 0-2.5 1.5zM16 23a7 7 0 0 1-3.5-1l2-3.5a3 3 0 0 0 3 0l2 3.5A7 7 0 0 1 16 23z" fill="none" stroke="#374151" stroke-width="1.2"/>' },
+            { lbl: 'Sharp<br>objects', svg: '<path d="M10 22l11-11 2 2-8 8-3 1zM13 13l-2-2 3-1 2 2" fill="none" stroke="#374151" stroke-width="1.4"/>' },
+            { lbl: 'Firearms', svg: '<path d="M9 13h14v3h-5l-1 2h-3l-1.5 4H10l1.5-6H9z" fill="none" stroke="#374151" stroke-width="1.4" stroke-linejoin="round"/>' }
+        ];
+        const dgStripHtml = dgItems.map(it => `<div class="dg-item"><svg viewBox="0 0 32 32" class="dg-svg"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#dc2626" stroke-width="2.2"/>${it.svg}</svg><div class="dg-lbl">${it.lbl}</div></div>`).join('');
+        return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -739,106 +760,143 @@ return `<!DOCTYPE html>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#111827;font-size:12px}
-.doc{width:800px;min-width:800px;margin:0 auto;background:#fff;padding:28px 34px;border:1px solid #cbd5e1;box-shadow:0 8px 24px rgba(8,27,51,.1)}
+.doc{width:800px;min-width:800px;margin:0 auto;background:#fff;padding:26px 32px;border:1px solid #cbd5e1;box-shadow:0 8px 24px rgba(8,27,51,.1)}
 .ai-hdr{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;flex-wrap:nowrap}
-.ai-brand{display:flex;align-items:center;gap:12px}
-.ai-word{font-size:24px;font-weight:900;font-style:italic;color:#c8102e;letter-spacing:.02em;line-height:1}
-.ai-hindi{font-size:14px;font-weight:900;color:#c8102e;display:block;margin-bottom:2px}
-.ai-sa{font-size:15px;letter-spacing:.12em;color:#334155;font-weight:600;border-left:1.5px solid #475569;padding-left:16px}
-.meta-two{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:12px 0 18px;font-size:12px;line-height:1.6}
-.sec-bar{background:#e5e7eb;padding:7px 12px;font-size:15px;font-weight:800;letter-spacing:.02em;color:#111827;margin-bottom:8px}
-.tbl-hdr{display:grid;grid-template-columns:1.6fr 1.6fr .7fr .9fr .9fr;background:#e5e7eb;padding:6px 10px;font-weight:700;font-size:11px;margin-top:12px}
-.tbl-row{display:grid;grid-template-columns:1.6fr 1.6fr .7fr .9fr .9fr;background:#f3f4f6;padding:10px;font-size:12px;border-bottom:1px solid #d1d5db}
-.tbl-sub{display:grid;grid-template-columns:1.4fr 1.4fr 1.2fr;padding:10px;font-size:11px;line-height:1.55;border-bottom:1px solid #cbd5e1}
-.pay-hdr{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:18px;padding-bottom:6px;border-bottom:1.5px solid #9ca3af;font-weight:800;font-size:12px}
-.pay-body{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:10px;font-size:11.5px;line-height:1.65}
-.fare-line{display:flex;justify-content:space-between;padding:1.5px 0}
-.dg-box{margin-top:20px;border-top:1px solid #cbd5e1;padding-top:12px;font-size:10.5px;color:#374151;line-height:1.5}
+.ai-brand{display:flex;align-items:center;gap:10px}
+.ai-swan{width:76px;height:52px;display:block;flex-shrink:0}
+.ai-word{font-size:23px;font-weight:900;font-style:italic;color:#c8102e;letter-spacing:.03em;line-height:1;display:block}
+.ai-hindi{font-size:15px;font-weight:900;font-style:italic;color:#c8102e;display:block;margin-bottom:2px}
+.ai-divider{width:1.5px;height:44px;background:#4b5563;margin:0 8px}
+.ai-sa-wrap{display:flex;align-items:center;gap:10px}
+.ai-sa{font-size:14.5px;letter-spacing:.14em;color:#1f2937;font-weight:500;white-space:nowrap}
+.ai-star-svg{width:34px;height:34px;display:block;flex-shrink:0}
+.meta-two{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin:10px 0 16px;font-size:12px;line-height:1.55}
+.sec-bar{background:#e5e7eb;padding:6px 10px;font-size:16px;font-weight:800;letter-spacing:.01em;color:#111827;margin-bottom:8px}
+.tbl-hdr{display:grid;grid-template-columns:1.65fr 1.65fr .7fr .85fr .85fr;background:#e5e7eb;padding:6px 10px;font-weight:700;font-size:11px;margin-top:10px}
+.tbl-row{display:grid;grid-template-columns:1.65fr 1.65fr .7fr .85fr .85fr;background:#e5e7eb;padding:8px 10px 10px;font-size:12px;border-top:1px solid #d1d5db}
+.tbl-sub{display:grid;grid-template-columns:1.45fr 1.45fr 1.1fr;padding:10px;font-size:11px;line-height:1.55;border-bottom:1px solid #cbd5e1}
+.pay-hdr{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-top:16px;padding-bottom:5px;border-bottom:1px solid #9ca3af;font-weight:800;font-size:11.5px}
+.pay-body{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-top:10px;font-size:11px;line-height:1.6}
+.fare-line{display:flex;justify-content:space-between;padding:1px 0}
+.dg-box{margin-top:18px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:10.5px;color:#1f2937;line-height:1.45}
+.dg-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:10px;text-align:center}
+.dg-svg{width:46px;height:46px;margin:0 auto;display:block}
+.dg-lbl{font-size:8.5px;line-height:1.15;color:#1f2937;margin-top:3px;font-weight:600}
 .no-print{text-align:center;margin-top:16px}
 .btn{background:#c8102e;color:#fff;border:0;padding:10px 22px;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px}
 @media print{body{background:#fff;padding:0}.doc{box-shadow:none;border:0;padding:10px}.no-print{display:none}}
-
 </style>
 </head>
 <body>
 <div class="doc">
 <div class="ai-hdr">
 <div class="ai-brand">
-<div><span class="ai-hindi">एअर इंडिया</span><span class="ai-word">AIR INDIA</span></div>
+<svg viewBox="0 0 110 72" class="ai-swan" xmlns="http://www.w3.org/2000/svg">
+<path d="M6 48 C28 45, 52 28, 86 6 C94 2, 102 4, 96 14 C86 30, 74 44, 66 52 C52 54, 46 61, 56 64 C62 66, 70 65, 76 63 C62 70, 40 69, 32 58 C24 53, 14 51, 6 48 Z" fill="#c8102e"/>
+<circle cx="62" cy="33" r="14" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+<circle cx="62" cy="33" r="4" fill="#f59e0b"/>
+<g stroke="#f59e0b" stroke-width="1.6">
+<line x1="62" y1="19" x2="62" y2="47"/><line x1="48" y1="33" x2="76" y2="33"/>
+<line x1="52" y1="23" x2="72" y2="43"/><line x1="72" y1="23" x2="52" y2="43"/>
+</g>
+</svg>
+<div>
+<span class="ai-hindi">एअर इंडिया</span>
+<span class="ai-word">AIR INDIA</span>
 </div>
-<div class="ai-sa">A STAR ALLIANCE MEMBER &#10022;</div>
 </div>
+<div class="ai-divider"></div>
+<div class="ai-sa-wrap">
+<span class="ai-sa">A STAR ALLIANCE MEMBER</span>
+<svg viewBox="0 0 60 60" class="ai-star-svg" xmlns="http://www.w3.org/2000/svg">
+<polygon points="30,4 36,22 24,22" fill="#4b5563"/>
+<polygon points="56,22 40,34 36,22" fill="#6b7280"/>
+<polygon points="46,52 30,40 40,34" fill="#374151"/>
+<polygon points="14,52 20,34 30,40" fill="#9ca3af"/>
+<polygon points="4,22 24,22 20,34" fill="#6b7280"/>
+</svg>
+</div>
+</div>
+
 <div class="meta-two">
 <div>
 <div>PASSENGER: <strong>${paxUpperList}</strong></div>
-<div>BOOKING REFERENCE: <strong style="font-family:monospace;font-size:13px">${pnr}</strong></div>
+<div>BOOKING REFERENCE: <strong style="font-family:monospace;font-size:12.5px">${pnr}</strong></div>
 <div>TICKET NUMBER: <strong style="font-family:monospace">${ticketNumber}</strong></div>
 <div>PAYMENT STATUS: <strong style="color:${statusColor}">${statusDisplay.toUpperCase()}</strong></div>
 </div>
 <div>
 <div>Issuing office:</div>
 <div><strong>AIR INDIA, WWW.AIRINDIA.IN, DELHI</strong></div>
-<div>Date of issue: <strong>${shortDate}</strong></div>
+<div>Date of issue: <strong>${aiDateCompact}</strong></div>
 <div>UTR Ref: <strong style="font-family:monospace">${utrRef}</strong></div>
 </div>
 </div>
+
 <div class="sec-bar">ELECTRONIC TICKET ITINERARY / RECEIPT</div>
-<p style="font-size:11px;color:#374151;margin:0 0 10px">You must present this receipt along with a valid photo identification, mentioned at the time of booking, to enter the airport. We seek your attention to make a note of our Terms and Conditions of Contract at <u>www.airindia.in</u></p>
+<p style="font-size:11px;color:#1f2937;margin:0 0 8px;line-height:1.45">You must present this receipt along with a valid photo identification, mentioned at the time of booking, to enter the airport.<br>We seek your attention to make a note of our Terms and Conditions of Contract at <u style="color:#1d4ed8">www.airindia.in</u></p>
+
 <div class="tbl-hdr"><div>From</div><div>To</div><div>Flight</div><div>Departure</div><div>Arrival</div></div>
 <div class="tbl-row">
-<div><strong>${originCity.toUpperCase()} (${originCode})</strong><br><span style="font-size:11px;color:#4b5563">${originAirport}</span></div>
-<div><strong>${destCity.toUpperCase()} (${destCode})</strong><br><span style="font-size:11px;color:#4b5563">${destAirport}</span></div>
-<div><strong>${flightNo}</strong></div>
-<div><strong>${depTime}</strong><br>${shortDate}</div>
-<div><strong>${arrTime}</strong><br>${shortDate}</div>
+<div><strong>${originCity.toUpperCase()}</strong> <span style="font-weight:400">${originCode}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 3</span></div>
+<div><strong>${destCity.toUpperCase()}</strong> <span style="font-weight:400">${destCode}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 1</span></div>
+<div><strong>${aiFlightClean}</strong></div>
+<div><strong>${depTime}</strong><br>${aiDateCompact}</div>
+<div><strong>${arrTime}</strong><br>${aiDateCompact}</div>
 </div>
 <div class="tbl-sub">
 <div>
-<div>Class: <strong>ECONOMY, G</strong></div>
-<div>Baggage: <strong>15KG Check-in / 7KG Cabin</strong></div>
-<div>Seat: <strong>${primarySeat}</strong></div>
+<div><strong>Class:</strong> SVALECINFE, G</div>
+<div style="margin-top:8px"><strong>Baggage:</strong> 15KG (Cabin: 7KG)</div>
+<div><strong>Fare basis:</strong> G3MDLSG &bull; <strong>Seat:</strong> ${primarySeat}</div>
 </div>
 <div>
-<div>Operated by: <strong>${airlineName.toUpperCase()}</strong></div>
-<div>Marketed by: <strong>${airlineName.toUpperCase()}</strong></div>
-<div>Booking status (1): <strong style="color:${statusColor}">${bookingStatusOk}</strong></div>
+<div><strong>Operated by:</strong> ${airlineName.toUpperCase()}</div>
+<div><strong>Marketed by:</strong> ${airlineName.toUpperCase()}</div>
+<div><strong>Booking status (1):</strong> <strong style="color:${statusColor}">${bookingStatusOk}</strong></div>
 </div>
 <div>
-<div>NVB (2): ${shortDate}</div>
-<div>NVA (3): ${shortDate}</div>
-<div>Flight duration: <strong>${durationText}</strong></div>
+<div><strong>NVB (2):</strong> ${aiDateCompact}</div>
+<div><strong>NVA (3):</strong> ${aiDateCompact}</div>
+<div><strong>Flight duration:</strong> ${aiDurCompact}</div>
 </div>
 </div>
-<p style="font-size:10px;color:#4b5563;margin:8px 0 0">(1)OK = Confirmed (2) NVB = Not valid before (3) NVA = Not valid after</p>
+<p style="font-size:10px;color:#374151;margin:8px 0 0"><strong>(1)OK = Confirmed (2) NVB = Not valid before (3) NVA = Not valid after</strong></p>
+
 <div class="pay-hdr"><div>PAYMENT DETAILS</div><div>FARE DETAILS</div></div>
 <div class="pay-body">
 <div>
-<div>Fare Calculation: ${originCode} ${flightNo.split(' ')[0] || 'AI'} ${destCode} INR ${totalPaid}</div>
-<div>Form of payment: <strong>UPI / SKYAIR</strong></div>
-<div>Contact: <strong>${phoneDisplay}</strong> &bull; ${emailDisplay}</div>
-<div>Endorsements: NON-END VLD ON AI FLT ONLY</div>
-<div style="margin-top:10px"><img src="${qrImgUrl}" alt="Air India Ticket QR" style="width:92px;height:92px;border:1px solid #cbd5e1;padding:3px" /></div>
+<div><strong>Fare Calculation:</strong> ${originCode} ${aiFlightClean.slice(0,2)} ${destCode} INR ${airFareCharge} END</div>
+<div><strong>Form of payment:</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; UPI / SKYAIR</div>
+<div><strong>Endorsements:</strong> NON-END VLD ON AI FLT ONLY</div>
+<div style="margin-top:6px"><strong>Contact:</strong> ${phoneDisplay} &bull; ${emailDisplay}</div>
+<div style="margin-top:8px"><img src="${qrImgUrl}" alt="Air India Ticket QR" style="width:78px;height:78px;border:1px solid #cbd5e1;padding:2px" /></div>
 </div>
 <div>
-<div class="fare-line"><span>Base Fare:</span><span>INR ${airFareCharge.toLocaleString('en-IN')}</span></div>
-<div class="fare-line"><span>Seat Fee:</span><span>INR ${seatFee.toLocaleString('en-IN')}</span></div>
-<div class="fare-line"><span>Fuel &amp; Carrier Fees:</span><span>INR ${fuelCharge.toLocaleString('en-IN')}</span></div>
-<div class="fare-line"><span>Aviation Security / UDF:</span><span>INR ${(asfCharge + udfCharge + audfCharge).toLocaleString('en-IN')}</span></div>
-<div class="fare-line"><span>Airline GST:</span><span>INR ${gstCharge.toLocaleString('en-IN')}</span></div>
-${discountAmt > 0 ? `<div class="fare-line" style="color:#047857;font-weight:700"><span>Discount (${promoCode}):</span><span>- INR ${discountAmt.toLocaleString('en-IN')}</span></div>` : ''}
-<div class="fare-line" style="border-top:1.5px solid #111827;margin-top:8px;padding-top:6px;font-weight:900;font-size:13px"><span>Total Amount:</span><span>INR ${totalPaid.toLocaleString('en-IN')}</span></div>
+<div class="fare-line"><span><strong>Base Fare:</strong></span><span>INR ${airFareCharge}</span></div>
+<div class="fare-line" style="margin-top:6px"><span><strong>Taxes:</strong></span><span>INR ${gstCharge}K3</span></div>
+<div class="fare-line"><span></span><span>INR ${asfCharge}P2</span></div>
+<div class="fare-line"><span></span><span>INR ${udfCharge}IN</span></div>
+<div class="fare-line"><span></span><span>INR ${audfCharge}WO</span></div>
+${seatFee > 0 ? `<div class="fare-line"><span></span><span>INR ${seatFee}SEAT</span></div>` : ''}
+<div class="fare-line" style="margin-top:6px"><span><strong>Carrier Imposed Fees:</strong></span><span>INR ${fuelCharge}YQ</span></div>
+${discountAmt > 0 ? `<div class="fare-line" style="color:#047857;font-weight:700"><span>Discount (${promoCode}):</span><span>- INR ${discountAmt}</span></div>` : ''}
+<div class="fare-line" style="margin-top:8px;padding-top:5px;border-top:1px solid #9ca3af;font-weight:900;font-size:12px"><span>Total Amount:</span><span>INR ${totalPaid}</span></div>
 </div>
 </div>
+
 <div class="dg-box">
-<strong>The carriage of certain hazardous materials, like aerosols, fireworks, and flammable liquids, aboard the aircraft is forbidden.</strong><br>
-Prohibited items: Poison, Flammable gas, Corrosive substances, Explosives, Lithium batteries (checked bag), Oxidizer, Magnetised material, Radioactive materials, Sharp objects, Firearms.
+<div style="font-weight:800;font-size:11px">The carriage of certain hazardous materials, like aerosols, fireworks, and flammable liquids, aboard the aircraft is forbidden.<br>Further information may be obtained from www.airindia.in or Air India Customer Support.</div>
+<div style="font-size:9.5px;color:#4b5563;margin-top:8px">You are not allowed to transport dangerous goods on an aircraft. The following dangerous items are prohibited:</div>
+<div class="dg-grid">${dgStripHtml}</div>
 </div>
 </div>
 <div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
 </body>
 </html>`;
-}
-const paxHtml = passengers.map((p, idx) => {
+    }
+
+    const paxHtml = passengers.map((p, idx) => {
 const cat = p.category || p.type || 'Adult';
 const gender = p.gender || 'Male';
 const prefix = (cat === 'Child' || cat === 'Infant') ? 'Mstr/Miss' : (gender === 'Female' ? 'Ms' : 'Mr');
