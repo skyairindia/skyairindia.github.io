@@ -345,6 +345,7 @@ discountPercent: 35,
 promoCode: 'SKYAIR35',
 upiId: 'skyair@upi',
 upiHighlightText: 'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!',
+fareLockEnabled: true,
 fontScale: 92,
 useCustomTheme: false,
 colors: {
@@ -366,6 +367,7 @@ discountPercent: typeof saved.discountPercent === 'number' && !Number.isNaN(save
 promoCode: (saved.promoCode || defaults.promoCode).toUpperCase(),
 upiId: (saved.upiId || defaults.upiId).trim(),
 upiHighlightText: (saved.upiHighlightText || defaults.upiHighlightText).trim(),
+fareLockEnabled: typeof saved.fareLockEnabled === 'boolean' ? saved.fareLockEnabled : defaults.fareLockEnabled,
 fontScale: typeof saved.fontScale === 'number' && !Number.isNaN(saved.fontScale) ? saved.fontScale : defaults.fontScale,
 useCustomTheme: Boolean(saved.useCustomTheme),
 colors: {
@@ -2122,6 +2124,8 @@ discountPercent: typeof data.discountPercent === 'number' ? data.discountPercent
 promoCode: (data.promoCode || adminSettings.promoCode).toUpperCase(),
 upiId: (data.upiId || adminSettings.upiId).trim(),
 upiHighlightText: data.upiHighlightText ? data.upiHighlightText.trim() : adminSettings.upiHighlightText,
+fareLockEnabled: typeof data.fareLockEnabled === 'boolean' ? data.fareLockEnabled : adminSettings.fareLockEnabled,
+fareLockFee: typeof data.fareLockFee === 'number' ? data.fareLockFee : adminSettings.fareLockFee,
 fontScale: typeof data.fontScale === 'number' ? data.fontScale : adminSettings.fontScale,
 useCustomTheme: typeof data.useCustomTheme === 'boolean' ? data.useCustomTheme : adminSettings.useCustomTheme,
 colors: data.colors ? { ...adminSettings.colors, ...data.colors } : adminSettings.colors
@@ -2131,6 +2135,7 @@ applyRemoteCustomAirports({ list: data.customAirports, disabledCodes: data.disab
 }
 localStorage.setItem('skyair_admin_settings', JSON.stringify(adminSettings));
 applyAdminSettingsToUI();
+if (typeof applyFareLockVisibilityToCards === 'function') applyFareLockVisibilityToCards();
 }
 }, () => {});
 firebaseDb.collection('skyair_config').doc('airports').onSnapshot((docSnap) => {
@@ -5137,6 +5142,28 @@ return res;
 }
 });</script> <div id="fare-lock-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4"><div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200"><div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-[#081B33] text-white"><div class="flex items-center gap-2.5"><i class="fa-solid fa-lock text-[#FFB547] text-lg"></i><div><h3 class="text-base font-bold leading-tight">Fare Lock (24-Hour Price Freeze)</h3><p class="text-[11px] text-slate-300">Freeze this fare now &amp; pay the balance within 24 hours</p></div></div><button type="button" onclick="closeFareLockModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs space-y-1"><p id="fl-modal-route" class="font-extrabold text-[#081B33] text-sm">DEL → BOM</p><p id="fl-modal-flight" class="text-slate-600 font-semibold">IndiGo • 6E 6142</p><p class="text-slate-700 font-bold pt-1">Locked Fare: <span id="fl-modal-fare" class="text-[#087EBD]">₹0</span></p></div><div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between"><div><p class="text-xs font-extrabold text-amber-900">24-Hour Lock Fee</p><p class="text-[11px] text-amber-700">Adjusted or refunded if flight is cancelled</p></div><span id="fl-modal-fee" class="text-lg font-black text-[#081B33]">₹199</span></div><div class="space-y-2.5"><div><label class="block text-xs font-bold text-slate-700 mb-1">Your Mobile Number *</label><input type="tel" id="fl-modal-phone" maxlength="10" placeholder="10-digit mobile number" class="w-full bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2 text-sm font-semibold outline-none"></div><div class="grid grid-cols-2 gap-2.5 pt-1"><button type="button" onclick="confirmFareLockViaWallet()" class="bg-[#081B33] hover:bg-[#087EBD] text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-wallet text-[#32C5D2]"></i> Pay via Wallet </button><button type="button" onclick="confirmFareLockViaUpi()" class="bg-[#0d8a5c] hover:bg-[#0a724b] text-white font-extrabold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5"><i class="fa-solid fa-mobile-screen"></i> Pay via UPI </button></div></div></div></div></div><div id="flight-status-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4"><div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200"><div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-[#081B33] text-white"><div class="flex items-center gap-2.5"><i class="fa-solid fa-tower-broadcast text-[#32C5D2] text-lg"></i><div><h3 class="text-base font-bold leading-tight">Live Flight Status Tracker</h3><p class="text-[11px] text-slate-300">Track departure, arrival, terminal &amp; gate status</p></div></div><button type="button" onclick="closeFlightStatusModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button></div><div class="p-5 space-y-4"><form onsubmit="handleFlightStatusLookup(event)" class="space-y-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs font-bold text-slate-700 mb-1">Flight Number *</label><input type="text" id="fs-flight-number" required placeholder="e.g. 6E 6142" class="w-full uppercase font-mono bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none"></div><div><label class="block text-xs font-bold text-slate-700 mb-1">Travel Date *</label><input type="date" id="fs-flight-date" required class="w-full bg-slate-50 border border-slate-300 focus:border-[#087EBD] rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none"></div></div><button type="submit" class="w-full bg-[#087EBD] hover:bg-[#066699] text-white font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2"><i class="fa-solid fa-radar"></i> Check Live Status </button></form><div id="fs-result-box" class="hidden"></div></div></div></div> <script>const FARE_LOCK_STORAGE_KEY = 'skyair_fare_lock_fee_v1';
 const FARE_LOCK_RECORDS_KEY = 'skyair_locked_fares_v1';
+function isFareLockEnabled() {
+try {
+if (typeof adminSettings !== 'undefined' && adminSettings && typeof adminSettings.fareLockEnabled === 'boolean') {
+return adminSettings.fareLockEnabled;
+}
+const saved = JSON.parse(localStorage.getItem('skyair_admin_settings') || '{}');
+if (typeof saved.fareLockEnabled === 'boolean') return saved.fareLockEnabled;
+} catch (_) {}
+return true;
+}
+function applyFareLockVisibilityToCards() {
+const enabled = isFareLockEnabled();
+const fee = getAdminFareLockFee();
+document.querySelectorAll('.fare-lock-card-btn').forEach(btn => {
+btn.classList.toggle('hidden', !enabled);
+const sp = btn.querySelector('span');
+if (sp) sp.textContent = `Lock Fare (${fee === 0 ? 'FREE' : '₹' + fee})`;
+});
+if (!enabled) {
+document.getElementById('fare-lock-modal')?.classList.add('hidden');
+}
+}
 function getAdminFareLockFee() {
 try {
 if (typeof adminSettings !== 'undefined' && adminSettings && adminSettings.fareLockFee !== undefined && adminSettings.fareLockFee !== null) {
@@ -5154,6 +5181,10 @@ if (inp) inp.value = getAdminFareLockFee();
 let activeFareLockFlight = null;
 function openFareLockModalFromCard(cardEl) {
 if (!cardEl) return;
+if (!isFareLockEnabled()) {
+showToast('Fare Lock abhi Admin ne band kiya hua hai.', 'info');
+return;
+}
 const airline = cardEl.dataset.airline || 'Airline';
 const flightNo = cardEl.dataset.flightNo || '';
 const route = cardEl.dataset.route || `${document.getElementById('origin-select')?.value || 'DEL'} → ${document.getElementById('destination-select')?.value || 'BOM'}`;
@@ -5279,7 +5310,7 @@ const actionBtn = card.querySelector('button');
 if (actionBtn && actionBtn.parentElement) {
 const lockBtn = document.createElement('button');
 lockBtn.type = 'button';
-lockBtn.className = 'fare-lock-card-btn mt-1.5 w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold py-1.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition';
+lockBtn.className = `fare-lock-card-btn mt-1.5 w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold py-1.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition${isFareLockEnabled() ? '' : ' hidden'}`;
 lockBtn.innerHTML = `<i class="fa-solid fa-lock text-amber-600"></i> <span>Lock Fare (${fee === 0 ? 'FREE' : '₹' + fee})</span>`;
 lockBtn.onclick = (ev) => {
 ev.stopPropagation();
@@ -5288,8 +5319,12 @@ openFareLockModalFromCard(card);
 actionBtn.parentElement.appendChild(lockBtn);
 }
 } else {
-const lb = card.querySelector('.fare-lock-card-btn span');
+const lBtn = card.querySelector('.fare-lock-card-btn');
+if (lBtn) {
+lBtn.classList.toggle('hidden', !isFareLockEnabled());
+const lb = lBtn.querySelector('span');
 if (lb) lb.textContent = `Lock Fare (${fee === 0 ? 'FREE' : '₹' + fee})`;
+}
 }
 });
 applyAdvancedFlightFilters();
