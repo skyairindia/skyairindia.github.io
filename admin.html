@@ -518,25 +518,23 @@ showToast(`PNR ${pnr || utr} CANCELLED successfully!`, 'success');
 function buildAdminPendingTicketHtml(b) {
 const flt = b.flight || {};
 const paxList = (b.passengers && b.passengers.length)
-? b.passengers.map((p, i) => `${i + 1}. ${p.name || 'Passenger'} (${p.category || p.type || 'Adult'}) — Seat: ${p.seat || (b.seats && b.seats[i]) || 'Pending'}`).join('<br>')
+? b.passengers.map((p, i) => `${i + 1}. ${p.name || 'Passenger'} (${p.category || p.type || 'Adult'}) — Seat: ${p.seat || (b.seats && b.seats[i]) || 'Auto'}`).join('<br>')
 : (b.passengerName || 'PASSENGER');
-const pnr = b.pnr || 'PENDING';
-const utrStr = b.utrNumber || b.utr || 'Awaiting UTR';
-const statusText = 'PENDING PAYMENT';
-const qrPayload = encodeURIComponent(`SKYAIR|PNR:${pnr}|FLT:${flt.flightNumber || ''}|${flt.originCode || ''}-${flt.destCode || ''}|STATUS:${statusText}`);
+const pnr = b.pnr || 'SKYAIR';
+const status = 'PENDING';
+const qrPayload = encodeURIComponent(`SKYAIR|PNR:${pnr}|FLT:${flt.flightNumber || ''}|${flt.originCode || ''}-${flt.destCode || ''}|STATUS:${status}`);
 const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${qrPayload}`;
 return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SkyAir Pending Payment Ticket - ${pnr}</title>
+<title>SkyAir E-Ticket & Boarding Pass - ${pnr}</title>
 <style>
 body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
 .card{max-width:740px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 10px 28px rgba(8,27,51,.12)}
 .hdr{background:#081B33;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.badge{background:#d97706;color:#fff;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;letter-spacing:.04em}
-.warn{background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;font-size:12px;font-weight:700;padding:10px 20px}
+.badge{background:#f59e0b;color:#fff;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px}
 .body{padding:20px}
 .route{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:16px}
 .code{font-size:28px;font-weight:900;color:#081B33}
@@ -551,33 +549,31 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:16px
 <body>
 <div class="card">
 <div class="hdr">
-<div><strong>SKYAIR INDIA</strong> • PROVISIONAL E-TICKET</div>
-<span class="badge">${statusText}</span>
+<div><strong>SKYAIR INDIA</strong> • OFFICIAL E-TICKET &amp; BOARDING PASS</div>
+<span class="badge">${status}</span>
 </div>
-<div class="warn">⏳ Payment Verification Pending — This ticket will be confirmed once payment/UTR is verified.</div>
 <div class="body">
 <div class="route">
 <div><div class="code">${flt.originCode || 'DEL'}</div><div class="lbl">${flt.originCity || 'Origin'}</div></div>
-<div style="text-align:center"><div style="font-size:20px;color:#d97706;font-weight:900">✈</div><div class="lbl">${flt.durationText || 'Direct'}</div></div>
+<div style="text-align:center"><div style="font-size:20px;color:#087EBD;font-weight:900">✈</div><div class="lbl">${flt.durationText || 'Direct'}</div></div>
 <div style="text-align:right"><div class="code">${flt.destCode || 'BOM'}</div><div class="lbl">${flt.destCity || 'Destination'}</div></div>
 </div>
 <div class="grid">
 <div><div class="lbl">PNR / Booking Ref</div><div class="val" style="font-family:monospace;font-size:16px">${pnr}</div></div>
-<div><div class="lbl">Payment Status</div><div class="val" style="color:#b45309">${statusText}</div></div>
 <div><div class="lbl">Airline &amp; Flight</div><div class="val">${flt.airline || 'SkyAir'} ${flt.flightNumber || ''}</div></div>
 <div><div class="lbl">Travel Date</div><div class="val">${flt.date || '--'}</div></div>
 <div><div class="lbl">Departure / Arrival</div><div class="val">${flt.departureTime || '--'} → ${flt.arrivalTime || '--'}</div></div>
-<div><div class="lbl">Payable Amount</div><div class="val">₹${Number(b.totalPaid || b.paidAmount || 0).toLocaleString('en-IN')}</div></div>
 <div style="grid-column:span 2"><div class="lbl">Passenger(s) &amp; Seat</div><div class="val">${paxList}</div></div>
-<div><div class="lbl">UTR Reference</div><div class="val" style="font-family:monospace">${utrStr}</div></div>
-<div><div class="lbl">Contact</div><div class="val">${b.phone || b.contactPhone || '--'}</div></div>
+<div><div class="lbl">Total Paid</div><div class="val">₹${Number(b.totalPaid || b.paidAmount || 0).toLocaleString('en-IN')}</div></div>
+<div><div class="lbl">Payment Status</div><div class="val" style="color:#d97706">PENDING</div></div>
+<div><div class="lbl">UTR Reference</div><div class="val" style="font-family:monospace">${b.utr || b.utrNumber || '--'}</div></div>
 </div>
 <div class="qr-row">
 <div style="font-size:11px;color:#475569;line-height:1.5">
-<strong>Important Note:</strong><br>
-• Issued with <strong>PENDING PAYMENT</strong> status for hold/reference.<br>
-• Boarding is valid only after payment confirmation.<br>
-• Support: support@flyskyair.shop
+<strong>Airport Guidelines:</strong><br>
+• Carry valid Govt Photo ID (Aadhaar / Passport / DL).<br>
+• Check-in closes 60 mins &amp; Gate closes 25 mins prior.<br>
+• 24/7 Support: support@flyskyair.shop
 </div>
 <img src="${qrImgUrl}" alt="Ticket QR" style="width:120px;height:120px;border:1px solid #cbd5e1;border-radius:10px;padding:4px;background:#fff" />
 </div>
