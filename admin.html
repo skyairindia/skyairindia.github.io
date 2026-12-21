@@ -515,73 +515,219 @@ loadAdminAllBookings();
 renderAdminLiveAnalytics();
 showToast(`PNR ${pnr || utr} CANCELLED successfully!`, 'success');
 }
-function buildAdminPendingTicketHtml(b) {
+function buildAdminPendingTicketHtml(b, statusOverride = 'Pending') {
 const flt = b.flight || {};
-const paxList = (b.passengers && b.passengers.length)
-? b.passengers.map((p, i) => `${i + 1}. ${p.name || 'Passenger'} (${p.category || p.type || 'Adult'}) — Seat: ${p.seat || (b.seats && b.seats[i]) || 'Auto'}`).join('<br>')
-: (b.passengerName || 'PASSENGER');
-const pnr = b.pnr || 'SKYAIR';
-const status = 'PENDING';
-const qrPayload = encodeURIComponent(`SKYAIR|PNR:${pnr}|FLT:${flt.flightNumber || ''}|${flt.originCode || ''}-${flt.destCode || ''}|STATUS:${status}`);
-const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${qrPayload}`;
+const airlineName = String(flt.airline || b.airline || 'IndiGo').trim();
+const flightNo = String(flt.flightNumber || flt.flightNo || '6E 6142').trim();
+const aircraft = String(flt.aircraft || 'A320').trim();
+const pnr = String(b.pnr || 'SKYAIR').trim().toUpperCase();
+const statusRaw = String(statusOverride || b.status || 'PENDING').toUpperCase();
+const isConfirmed = statusRaw === 'CONFIRMED' || statusRaw === 'CONFIRM';
+const isCancelled = statusRaw === 'CANCELLED';
+const statusDisplay = isConfirmed ? 'Confirmed' : (isCancelled ? 'Cancelled' : 'Pending');
+const statusColor = isConfirmed ? '#047857' : (isCancelled ? '#b91c1c' : '#b45309');
+const originCode = String(flt.originCode || 'DEL').trim().toUpperCase();
+const destCode = String(flt.destCode || 'CCU').trim().toUpperCase();
+const originCity = String(flt.originCity || originCode).trim();
+const destCity = String(flt.destCity || destCode).trim();
+const originAirport = String(flt.originAirportName || `${originCode} - Indira Gandhi Intl (Terminal 3)`).trim();
+const destAirport = String(flt.destAirportName || `${destCode} - Airport Terminal`).trim();
+const depTime = String(flt.departureTime || '21:05').trim();
+const arrTime = String(flt.arrivalTime || '23:25').trim();
+const durationText = String(flt.durationText || '2h 20m').trim();
+const travelDateRaw = String(flt.date || '').trim();
+const shortDate = (() => {
+if (!travelDateRaw || !/^\d{4}-\d{2}-\d{2}$/.test(travelDateRaw)) return travelDateRaw || '--';
+const [y, m, d] = travelDateRaw.split('-');
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+return `${d} ${months[Math.max(0, Math.min(11, parseInt(m, 10) - 1))]} ${y}`;
+})();
+const bagDropClose = (() => {
+if (!depTime || !depTime.includes(':')) return '20:05';
+const [h, m] = depTime.split(':').map(Number);
+const total = ((h * 60 + m - 60) + 1440) % 1440;
+return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+})();
+const bookingUtc = String(b.bookingUtc || new Date().toUTCString().replace('GMT', '(UTC)'));
+const passengers = Array.isArray(b.passengers) && b.passengers.length > 0
+? b.passengers
+: [{ name: b.passengerName || 'Passenger', category: 'Adult', gender: 'Male', seat: (Array.isArray(b.seats) && b.seats[0]) || '4B', seatType: 'Middle' }];
+const paxHtml = passengers.map((p, idx) => {
+const cat = p.category || p.type || 'Adult';
+const gender = p.gender || 'Male';
+const prefix = (cat === 'Child' || cat === 'Infant') ? 'Mstr/Miss' : (gender === 'Female' ? 'Ms' : 'Mr');
+const seatNum = p.seat || (Array.isArray(b.seats) && b.seats[idx]) || (cat === 'Infant' ? 'INF (Lap)' : `${4 + idx}B`);
+const seatType = p.seatType || (cat === 'Infant' ? 'Lap' : ((seatNum.endsWith('A') || seatNum.endsWith('F')) ? 'Window' : ((seatNum.endsWith('C') || seatNum.endsWith('D')) ? 'Aisle' : 'Middle')));
+return `
+<div class="pax-card">
+<p class="pax-name">${prefix} ${p.name || 'Passenger'} <span>${cat} | ${gender}</span></p>
+<div class="pax-grid-head"><span>Sector</span><span>Seat</span><span>6E / SkyAir Add-ons</span></div>
+<div class="pax-grid-val"><span>${originCode}-${destCode}</span><span>${seatNum} (${seatType})</span><span>${b.addonUsed || '-'}</span></div>
+</div>`;
+}).join('');
+const totalPaid = Number(b.totalPaid || b.paidAmount || 0);
+const fb = b.fareBreakdown || {};
+const seatFee = Number(fb.seatCost || 0);
+const discountAmt = Number(fb.discountAmount || 0);
+const basePool = Number(fb.totalBase || Math.round((totalPaid + discountAmt) * 0.72));
+const taxPool = Math.max(0, Number(fb.totalTaxes || (totalPaid + discountAmt - basePool)));
+const fuelCharge = Math.round(taxPool * 0.42);
+const asfCharge = Math.round(taxPool * 0.14);
+const udfCharge = Math.round(taxPool * 0.15);
+const audfCharge = Math.round(taxPool * 0.08);
+const gstCharge = Math.max(0, taxPool - (fuelCharge + asfCharge + udfCharge + audfCharge));
+const airFareCharge = Math.max(0, totalPaid + discountAmt - (seatFee + fuelCharge + asfCharge + udfCharge + audfCharge + gstCharge));
+const promoCode = String(b.couponUsed || fb.couponCode || 'SKY35');
+const utrRef = String(b.utrNumber || b.utr || '--');
+const phoneDisplay = String(b.phone || b.contactPhone || '--');
+const emailDisplay = String(b.email || b.customerEmail || '--');
+const qrLines = [
+'SKYAIR E-TICKET',
+`PNR: ${pnr} | ${statusDisplay.toUpperCase()}`,
+`Airline: ${airlineName} ${flightNo}`,
+`Route: ${originCity} (${originCode}) -> ${destCity} (${destCode})`,
+`Date: ${shortDate} | ${depTime}-${arrTime}`,
+`Pax: ${passengers.map((p, i) => `${i + 1}.${p.name || 'Pax'}(${p.seat || 'Auto'})`).join(', ')}`,
+`UTR: ${utrRef} | INR ${totalPaid}`
+].join('\n');
+const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(qrLines)}`;
+const airlineColor = /akasa/i.test(airlineName) ? '#EA580C' : (/air india/i.test(airlineName) ? '#B91C1C' : (/spicejet/i.test(airlineName) ? '#D97706' : '#001B94'));
 return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SkyAir E-Ticket & Boarding Pass - ${pnr}</title>
+<title>${airlineName} E-Ticket - ${pnr}</title>
 <style>
-body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:16px;color:#0f172a}
-.card{max-width:740px;margin:0 auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 10px 28px rgba(8,27,51,.12)}
-.hdr{background:#081B33;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-.badge{background:#f59e0b;color:#fff;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px}
-.body{padding:20px}
-.route{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:16px}
-.code{font-size:28px;font-weight:900;color:#081B33}
-.lbl{font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700}
-.val{font-size:13px;font-weight:800;color:#0f172a;margin-top:2px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
-.qr-row{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:2px dashed #cbd5e1;padding-top:16px;flex-wrap:wrap}
-.btn{background:#087EBD;color:#fff;border:0;padding:10px 20px;border-radius:10px;font-weight:800;cursor:pointer;font-size:13px}
-@media print{body{background:#fff;padding:0}.no-print{display:none}.card{box-shadow:none}}
+*{box-sizing:border-box}
+body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#0f172a;font-size:12px}
+.doc{max-width:780px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:28px 32px;box-shadow:0 8px 24px rgba(8,27,51,.08)}
+.top-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:14px;border-bottom:2px dotted #94a3b8}
+.brand{font-size:22px;font-weight:900;color:${airlineColor};letter-spacing:-.02em}
+.utc{font-size:12px;font-weight:700;color:#1e293b}
+.pnr-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 0;border-bottom:2px dotted #94a3b8;font-size:13px}
+.pnr-box{font-family:monospace;font-size:16px;font-weight:900;background:#eff6ff;border:1px solid #bfdbfe;padding:3px 10px;border-radius:6px;letter-spacing:.06em;margin-left:6px}
+.st-val{font-weight:900;color:${statusColor}}
+h3{font-size:15px;font-weight:800;margin:18px 0 10px;color:#0f172a}
+.pax-card{border:1px solid #94a3b8;border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.pax-name{margin:0 0 10px;font-size:14px;font-weight:800}
+.pax-name span{font-size:11px;font-weight:700;color:#475569;margin-left:6px}
+.pax-grid-head{display:grid;grid-template-columns:1fr 1fr 1fr;font-weight:800;font-size:11px;margin-bottom:4px}
+.pax-grid-val{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:11px;color:#334155}
+.seg-box{border:1px solid #94a3b8;border-radius:8px;padding:14px 16px;margin-top:14px}
+.seg-hdr{font-size:12px;font-weight:700;color:#1e293b;margin-bottom:10px}
+.code-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:10px 0 14px;flex-wrap:wrap}
+.bc-strip{font-family:monospace;font-size:11px;font-weight:700;border:1px solid #cbd5e1;padding:6px 10px;border-radius:4px;background:#f8fafc;letter-spacing:.04em}
+.qr-img{width:96px;height:96px;border:1px solid #cbd5e1;border-radius:6px;padding:3px;background:#fff}
+.itin{display:grid;grid-template-columns:1fr 160px 1fr;gap:12px;align-items:center}
+.city{font-size:18px;font-weight:900;color:#0f172a;margin:0}
+.apt{font-size:11px;color:#475569;margin:3px 0 0}
+.tm{font-size:13px;font-weight:800;margin:10px 0 0}
+.dur{text-align:center;font-size:11px;font-weight:700;color:#334155}
+.dur-line{height:1px;background:#94a3b8;margin:6px 0}
+.tiny{font-size:10px;color:#475569;margin-top:8px}
+.dash-sep{border-top:2px dashed #cbd5e1;margin:22px 0}
+.bag-box{border:1px solid #94a3b8;border-radius:8px;padding:14px 16px}
+.bag-tbl{width:100%;max-width:440px;border-collapse:collapse;font-size:11px;margin-top:6px}
+.bag-tbl th,.bag-tbl td{text-align:left;padding:3px 8px 3px 0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.sum-box{border:1px solid #94a3b8;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.sum-row{display:flex;justify-content:space-between;font-size:11px;color:#334155;padding:2.5px 0}
+.sum-total{display:flex;justify-content:space-between;background:#f1f5f9;border-top:1px solid #94a3b8;margin-top:10px;padding:8px 10px;border-radius:4px;font-size:14px;font-weight:900}
+.notes{font-size:10.5px;color:#334155;line-height:1.5}
+.notes ol{padding-left:18px;margin:4px 0 0}
+.no-print{text-align:center;margin-top:16px}
+.btn{background:#087EBD;color:#fff;border:0;padding:10px 22px;border-radius:10px;font-weight:800;cursor:pointer;font-size:13px}
+@media print{body{background:#fff;padding:0}.doc{box-shadow:none;border:0;padding:10px}.no-print{display:none}}
+@media(max-width:600px){.two-col,.itin{grid-template-columns:1fr}.doc{padding:16px}}
 </style>
 </head>
 <body>
-<div class="card">
-<div class="hdr">
-<div><strong>SKYAIR INDIA</strong> • OFFICIAL E-TICKET &amp; BOARDING PASS</div>
-<span class="badge">${status}</span>
+<div class="doc">
+<div class="top-row">
+<div class="brand">${airlineName} &#9992;</div>
+<div class="utc">*Date of booking ${bookingUtc}</div>
 </div>
-<div class="body">
-<div class="route">
-<div><div class="code">${flt.originCode || 'DEL'}</div><div class="lbl">${flt.originCity || 'Origin'}</div></div>
-<div style="text-align:center"><div style="font-size:20px;color:#087EBD;font-weight:900">✈</div><div class="lbl">${flt.durationText || 'Direct'}</div></div>
-<div style="text-align:right"><div class="code">${flt.destCode || 'BOM'}</div><div class="lbl">${flt.destCity || 'Destination'}</div></div>
+<div class="pnr-row">
+<div><strong>PNR/Booking Reference</strong> <span class="pnr-box">${pnr}</span></div>
+<div><strong>Payment Status</strong> <span class="st-val">${statusDisplay}</span></div>
 </div>
-<div class="grid">
-<div><div class="lbl">PNR / Booking Ref</div><div class="val" style="font-family:monospace;font-size:16px">${pnr}</div></div>
-<div><div class="lbl">Airline &amp; Flight</div><div class="val">${flt.airline || 'SkyAir'} ${flt.flightNumber || ''}</div></div>
-<div><div class="lbl">Travel Date</div><div class="val">${flt.date || '--'}</div></div>
-<div><div class="lbl">Departure / Arrival</div><div class="val">${flt.departureTime || '--'} → ${flt.arrivalTime || '--'}</div></div>
-<div style="grid-column:span 2"><div class="lbl">Passenger(s) &amp; Seat</div><div class="val">${paxList}</div></div>
-<div><div class="lbl">Total Paid</div><div class="val">₹${Number(b.totalPaid || b.paidAmount || 0).toLocaleString('en-IN')}</div></div>
-<div><div class="lbl">Payment Status</div><div class="val" style="color:#d97706">PENDING</div></div>
-<div><div class="lbl">UTR Reference</div><div class="val" style="font-family:monospace">${b.utr || b.utrNumber || '--'}</div></div>
+<h3>Passenger Information</h3>
+${paxHtml}
+<div class="seg-box">
+<div class="seg-hdr">&#9992; ${flightNo} (${aircraft}) &bull; ${shortDate} &bull; Check-in/Bag Drop Closes: ${bagDropClose} hrs</div>
+<div class="code-row">
+<div class="bc-strip">${pnr}-${flightNo.replace(/\s+/g, '')}</div>
+<img src="${qrImgUrl}" alt="Ticket QR Code" class="qr-img" />
 </div>
-<div class="qr-row">
-<div style="font-size:11px;color:#475569;line-height:1.5">
-<strong>Airport Guidelines:</strong><br>
-• Carry valid Govt Photo ID (Aadhaar / Passport / DL).<br>
-• Check-in closes 60 mins &amp; Gate closes 25 mins prior.<br>
-• 24/7 Support: support@flyskyair.shop
+<div class="itin">
+<div>
+<p class="city">${originCity}</p>
+<p class="apt">${originAirport}</p>
+<p class="tm">${depTime} hrs, ${shortDate}</p>
 </div>
-<img src="${qrImgUrl}" alt="Ticket QR" style="width:120px;height:120px;border:1px solid #cbd5e1;border-radius:10px;padding:4px;background:#fff" />
+<div class="dur">
+<div class="dur-line"></div>
+Travel Time ${durationText}
+<div class="dur-line"></div>
+</div>
+<div style="text-align:right">
+<p class="city">${destCity}</p>
+<p class="apt">${destAirport}</p>
+<p class="tm">${arrTime} hrs, ${shortDate}</p>
 </div>
 </div>
 </div>
-<div class="no-print" style="text-align:center;margin-top:16px">
-<button class="btn" onclick="window.print()">Print / Save as PDF</button>
+<p class="tiny">*Booking date reflects in UTC (Coordinated Universal Time), all other timings mentioned are as per local TIME</p>
+<div class="dash-sep"></div>
+<div class="bag-box">
+<h3 style="margin-top:0">Baggage Information</h3>
+<table class="bag-tbl">
+<thead><tr><th>S.No</th><th>Sector</th><th>Adult</th></tr></thead>
+<tbody><tr><td>1</td><td>${originCode} - ${destCode}</td><td>Check-in: 15KG, Cabin: Up to 7KG</td></tr></tbody>
+</table>
+<p class="tiny">Check-in Cabin: One hand bag up to 7 KG and 115 CM (L+W+H), shall be allowed per customer. For contactless travel we recommend to place it under the seat in front, on board.</p>
 </div>
+<div class="two-col">
+<div class="sum-box">
+<div>
+<h3 style="margin-top:0">Flight summary</h3>
+<div class="sum-row"><span>AirFare Charge</span><span>&#8377;${airFareCharge.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>Seat fee</span><span>&#8377;${seatFee.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>Fuel Charge</span><span>&#8377;${fuelCharge.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>Aviation Security Fee</span><span>&#8377;${asfCharge.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>User Development fee</span><span>&#8377;${udfCharge.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>Arrival User Development Fee</span><span>&#8377;${audfCharge.toLocaleString('en-IN')}</span></div>
+<div class="sum-row"><span>CGST/SGST (Airline GST)</span><span>&#8377;${gstCharge.toLocaleString('en-IN')}</span></div>
+${discountAmt > 0 ? `<div class="sum-row" style="color:#047857;font-weight:700"><span>Discount (${promoCode})</span><span>- &#8377;${discountAmt.toLocaleString('en-IN')}</span></div>` : ''}
+</div>
+<div class="sum-total"><span>Total fare</span><span>&#8377;${totalPaid.toLocaleString('en-IN')}</span></div>
+</div>
+<div class="sum-box">
+<div>
+<h3 style="margin-top:0">Contact Details</h3>
+<p style="margin:4px 0"><strong>Number:</strong> ${phoneDisplay}</p>
+<p style="margin:4px 0"><strong>E - mail:</strong> ${emailDisplay}</p>
+<p style="margin:4px 0"><strong>UTR Ref:</strong> <span style="font-family:monospace">${utrRef}</span></p>
+<p style="margin:4px 0"><strong>Promo Code:</strong> ${promoCode}</p>
+</div>
+<p class="tiny" style="border-top:1px solid #e2e8f0;padding-top:8px;margin-top:12px">Verified Electronic Ticket Voucher &bull; Valid Government Photo ID required at airport entry.</p>
+</div>
+</div>
+<div class="dash-sep"></div>
+<div class="notes">
+<strong>Note</strong>
+<ol>
+<li>Foreigners intending to visit protected/restricted areas in Arunachal Pradesh, Himachal Pradesh, Jammu &amp; Kashmir, Meghalaya, Mizoram, Nagaland, Rajasthan, Sikkim, Uttarakhand and Andaman &amp; Nicobar Islands must possess Protected Area Permit (PAP)/Restricted Area Permit (RAP).</li>
+<li>Goods and Services Tax (GST) shall be levied at applicable rates on all air transportation services provided.</li>
+<li>This is not a GST invoice. Passengers may download the GST invoice using their PNR number on the airline portal.</li>
+<li>Airfare Charges include Base Fare and CUTE Charge. PSF/ASF/UDF/ADF are collected on behalf of the Airport Authority of India (AAI)/Other Airport Operators.</li>
+<li>All Indian and foreign citizens traveling to Nagaland (except citizens of Nagaland) are required to obtain a mandatory Inner Line Permit (ILP) to enter the state.</li>
+</ol>
+<p style="margin-top:8px"><strong>Terms &amp; Conditions:</strong> Carriage and other services provided by the carrier are subject to Conditions of Carriage. Refer Section-3, Series M Part IV of Civil Aviation Requirements (DGCA) for denied boarding, cancellations, and delays. Free Checked-in Baggage Allowance is 15kg per person (Domestic).</p>
+</div>
+</div>
+<div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
 </body>
 </html>`;
 }
