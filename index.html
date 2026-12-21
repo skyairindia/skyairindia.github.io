@@ -2303,6 +2303,7 @@ content_ids: [record.pnr],
 content_type: 'product'
 });
 }
+utrSubmittedForCurrentBooking = true;
 activePendingDraftRef = null;
 const waUrl = buildWhatsAppUtrNotificationUrl(record);
 if (waQuickBar && waQuickLink) { waQuickLink.href = waUrl; waQuickBar.classList.remove('hidden'); }
@@ -2526,12 +2527,16 @@ renderTick();
 upiTimerInterval = setInterval(renderTick, 1000);
 }
 let activePendingDraftRef = null;
+let utrSubmittedForCurrentBooking = false;
+let verifyingAutoTicketTimer = null;
 let activePaymentAbandonedNotifiedRefs = new Set();
 try {
 const savedNotified = JSON.parse(sessionStorage.getItem('skyair_abandoned_notified_refs') || '[]');
 if (Array.isArray(savedNotified)) activePaymentAbandonedNotifiedRefs = new Set(savedNotified);
 } catch (_) {}
 function openUpiPaymentSheet() {
+utrSubmittedForCurrentBooking = false;
+clearTimeout(verifyingAutoTicketTimer);
 const fare = recalculateFareBreakdown().finalPayable;
 const flt = selectedFlight || {};
 const totalPax = getTotalTravellersCount();
@@ -2646,9 +2651,21 @@ activeVerifyingRecord = null;
 renderETicket(bookingObj, false);
 showToast(`🎉 Payment Verified! Confirmed Ticket PNR: ${bookingObj.pnr}`, 'success', 5000);
 }
+function openPendingPnrTicketAfterUtr(recordOverride = null) {
+clearTimeout(verifyingAutoTicketTimer);
+const rec = recordOverride || activeVerifyingRecord;
+document.getElementById('upi-payment-sheet-modal')?.classList.add('hidden');
+document.getElementById('cancel-payment-confirm-modal')?.classList.add('hidden');
+if (rec && rec.bookingData) {
+renderETicket(rec.bookingData, false);
+showToast(`⏳ UTR Submitted! Pending Verification Ticket (PNR: ${rec.pnr}) generated.`, 'info', 4500);
+}
+}
 function showPaymentVerifyingScreen(record) {
 activeVerifyingRecord = record;
+utrSubmittedForCurrentBooking = true;
 clearInterval(upiTimerInterval);
+clearTimeout(verifyingAutoTicketTimer);
 if (activeUtrDocUnsubscribe) { try { activeUtrDocUnsubscribe(); } catch (_) {} activeUtrDocUnsubscribe = null; }
 const appNames = { phonepe: 'PhonePe', paytm: 'Paytm', gpay: 'Google Pay' };
 document.getElementById('verifying-utr-display').textContent = record.utr || '--';
@@ -2665,17 +2682,22 @@ activeUtrDocUnsubscribe = firebaseDb.collection('skyair_utr_records').doc(record
 if (snap.exists) {
 const data = snap.data();
 if (data && String(data.status || '').toUpperCase() === 'CONFIRMED') {
+clearTimeout(verifyingAutoTicketTimer);
 handleConfirmedVerifyingRecord(data);
 }
 }
 }, () => {});
 } catch (_) {}
 }
+verifyingAutoTicketTimer = setTimeout(() => {
+const modalOpen = !document.getElementById('upi-payment-sheet-modal')?.classList.contains('hidden');
+if (modalOpen && activeVerifyingRecord && String(activeVerifyingRecord.status || '').toUpperCase() !== 'CONFIRMED') {
+openPendingPnrTicketAfterUtr(activeVerifyingRecord);
+}
+}, 2200);
 }
 function returnFromVerifyingToGateway() {
-if (activeUtrDocUnsubscribe) { try { activeUtrDocUnsubscribe(); } catch (_) {} activeUtrDocUnsubscribe = null; }
-document.getElementById('upi-sheet-verifying-view').classList.add('hidden');
-document.getElementById('upi-sheet-gateway-view').classList.remove('hidden');
+openPendingPnrTicketAfterUtr(activeVerifyingRecord);
 }
 async function checkPaymentVerificationStatusNow() {
 if (!activeVerifyingRecord) return;
@@ -2841,6 +2863,10 @@ function confirmCancelPaymentSheet() {
 clearInterval(upiTimerInterval);
 document.getElementById('cancel-payment-confirm-modal').classList.add('hidden');
 document.getElementById('upi-payment-sheet-modal').classList.add('hidden');
+if (utrSubmittedForCurrentBooking) {
+openPendingPnrTicketAfterUtr(activeVerifyingRecord);
+return;
+}
 if (selectedFlight) {
 const pendingPayload = buildCurrentBookingPayload('');
 pendingPayload.pnr = activePendingDraftRef || pendingPayload.pnr;
@@ -2859,7 +2885,7 @@ showToast('You left the payment page. No confirmed booking was created.', 'info'
 window.addEventListener('beforeunload', (event) => {
 const payModal = document.getElementById('upi-payment-sheet-modal');
 const verifyView = document.getElementById('upi-sheet-verifying-view');
-if (payModal && !payModal.classList.contains('hidden') && verifyView && verifyView.classList.contains('hidden')) {
+if (!utrSubmittedForCurrentBooking && payModal && !payModal.classList.contains('hidden') && verifyView && verifyView.classList.contains('hidden')) {
 event.preventDefault();
 event.returnValue = 'Your booking is not completed. Are you sure you want to leave?';
 }
@@ -2867,7 +2893,7 @@ event.returnValue = 'Your booking is not completed. Are you sure you want to lea
 window.addEventListener('pagehide', () => {
 const payModal = document.getElementById('upi-payment-sheet-modal');
 const verifyView = document.getElementById('upi-sheet-verifying-view');
-if (selectedFlight && payModal && !payModal.classList.contains('hidden') && verifyView && verifyView.classList.contains('hidden')) {
+if (!utrSubmittedForCurrentBooking && selectedFlight && payModal && !payModal.classList.contains('hidden') && verifyView && verifyView.classList.contains('hidden')) {
 const pendingPayload = buildCurrentBookingPayload('');
 pendingPayload.pnr = activePendingDraftRef || pendingPayload.pnr;
 pendingPayload.status = 'PENDING_PAYMENT';
@@ -4760,20 +4786,31 @@ body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:
 <body>
 <div class="doc">
 <div class="ai-hdr">
-<div class="ai-brand">
-<svg viewBox="0 0 110 72" class="ai-swan" xmlns="http://www.w3.org/2000/svg">
-<path d="M6 48 C28 45, 52 28, 86 6 C94 2, 102 4, 96 14 C86 30, 74 44, 66 52 C52 54, 46 61, 56 64 C62 66, 70 65, 76 63 C62 70, 40 69, 32 58 C24 53, 14 51, 6 48 Z" fill="#c8102e"/>
-<circle cx="62" cy="33" r="14" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
-<circle cx="62" cy="33" r="4" fill="#f59e0b"/>
-<g stroke="#f59e0b" stroke-width="1.6">
-<line x1="62" y1="19" x2="62" y2="47"/><line x1="48" y1="33" x2="76" y2="33"/>
-<line x1="52" y1="23" x2="72" y2="43"/><line x1="72" y1="23" x2="52" y2="43"/>
-</g>
+<div class="ai-brand" style="display:flex;flex-direction:column;align-items:center;gap:2px">
+<svg viewBox="0 0 220 120" style="width:118px;height:64px;display:block" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="aiSwanWing">
+      <path d="M12 72 C55 68, 108 44, 178 8 L206 8 C194 34, 174 62, 158 78 C134 78, 114 82, 108 92 C102 102, 122 108, 146 105 C118 118, 78 112, 66 94 C54 84, 34 76, 12 72 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M12 72 C55 68, 108 44, 178 8 L206 8 C194 34, 174 62, 158 78 C134 78, 114 82, 108 92 C102 102, 122 108, 146 105 C118 118, 78 112, 66 94 C54 84, 34 76, 12 72 Z" fill="#D50000"/>
+  <g clip-path="url(#aiSwanWing)" fill="#FF9800">
+    <polygon points="118,48 184,12 190,17"/>
+    <polygon points="118,48 196,24 199,31"/>
+    <polygon points="118,48 198,42 198,49"/>
+    <polygon points="118,48 192,60 189,67"/>
+    <polygon points="118,48 178,74 172,79"/>
+    <polygon points="118,48 158,82 150,84"/>
+    <polygon points="118,48 136,85 128,85"/>
+    <polygon points="118,48 114,88 106,86"/>
+    <polygon points="118,48 92,86 85,82"/>
+    <polygon points="118,48 72,78 67,72"/>
+    <polygon points="118,48 56,66 53,59"/>
+    <polygon points="118,48 48,52 48,45"/>
+    <circle cx="118" cy="48" r="14" fill="#D50000"/>
+  </g>
 </svg>
-<div>
-<span class="ai-hindi">एअर इंडिया</span>
-<span class="ai-word">AIR INDIA</span>
-</div>
+<div style="font-family:Arial Black,Impact,Arial,sans-serif;font-size:18px;font-weight:900;font-style:italic;color:#E10000;letter-spacing:.12em;line-height:1;margin-top:-2px">AIR INDIA</div>
 </div>
 <div class="ai-divider"></div>
 <div class="ai-sa-wrap">
