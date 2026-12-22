@@ -2757,11 +2757,11 @@ return { totalBase, totalTaxes, fuelSurcharge: av.fuelSurcharge, airportFees: av
 function buildStandardUpiQuery(amountVal, noteText, payeeLabel) {
 const pa = encodeURIComponent((adminSettings.upiId || 'skyair@upi').trim());
 const pn = encodeURIComponent(payeeLabel || 'SkyAir India');
-const numAmt = Math.max(1, Number(amountVal) || 1);
-const am = encodeURIComponent(numAmt.toFixed(2));
+const numAmt = Math.max(1, Math.round(Number(amountVal) || 1));
+const am = encodeURIComponent(String(numAmt));
 const tr = encodeURIComponent('SKY' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase());
 const tn = encodeURIComponent(String(noteText || 'Flight Booking').slice(0, 40));
-return `pa=${pa}&pn=${pn}&tr=${tr}&tn=${tn}&am=${am}&cu=INR`;
+return `pa=${pa}&pn=${pn}&mc=5499&tr=${tr}&tn=${tn}&am=${am}&cu=INR`;
 }
 function refreshUpiAppLinks(amountOverride) {
 const fare = amountOverride ?? recalculateFareBreakdown().finalPayable;
