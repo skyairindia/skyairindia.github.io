@@ -3574,7 +3574,7 @@ timeIst: timeIst
 };
 if (useBeacon && navigator.sendBeacon) {
 try {
-const blob = new Blob([JSON.stringify(abandonedPayload)], { type: 'application/json' });
+const blob = new Blob([JSON.stringify(abandonedPayload)], { type: 'text/plain;charset=UTF-8' });
 navigator.sendBeacon(`${WORKER_API_URL}/payment-abandoned-alert`, blob);
 } catch (_) {}
 return;
@@ -3708,7 +3708,7 @@ event.returnValue = 'Your booking is not completed. Are you sure you want to lea
 window.addEventListener('pagehide', () => {
 const payModal = document.getElementById('upi-payment-sheet-modal');
 const verifyView = document.getElementById('upi-sheet-verifying-view');
-if (!utrSubmittedForCurrentBooking && selectedFlight && payModal && !payModal.classList.contains('hidden') && verifyView && verifyView.classList.contains('hidden')) {
+if (!utrSubmittedForCurrentBooking && selectedFlight && payModal && !payModal.classList.contains('hidden')) {
 const pendingPayload = buildCurrentBookingPayload('');
 pendingPayload.pnr = activePendingDraftRef || pendingPayload.pnr;
 pendingPayload.status = 'PENDING_PAYMENT';
@@ -8583,9 +8583,8 @@ timeIst: typeof getIstTimestampString === 'function' ? getIstTimestampString() :
 const endpoint = `${WORKER_API_URL}/payment-alert`;
 if (useBeacon && navigator.sendBeacon) {
 try {
-const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-navigator.sendBeacon(endpoint, blob);
-return;
+const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=UTF-8' });
+if (navigator.sendBeacon(endpoint, blob)) return;
 } catch (_) {}
 }
 fetch(endpoint, {
@@ -8667,12 +8666,20 @@ if (isPaymentModalActivelyOpen() && !utrSubmittedForCurrentBooking) {
 triggerPaymentDropOffAlert('TAB_OR_BROWSER_CLOSED', true);
 }
 });
+let paymentBgDropOffTimer = null;
 document.addEventListener('visibilitychange', () => {
 if (!activePaymentActivitySession || activePaymentActivitySession.flags?.utrSubmitted || utrSubmittedForCurrentBooking) return;
 if (!isPaymentModalActivelyOpen()) return;
 if (document.hidden) {
 paymentVisibilityHiddenAtMs = Date.now();
+clearTimeout(paymentBgDropOffTimer);
+paymentBgDropOffTimer = setTimeout(() => {
+if (document.hidden && isPaymentModalActivelyOpen() && !utrSubmittedForCurrentBooking) {
+triggerPaymentDropOffAlert('BACKGROUND_OR_CLOSED', true);
+}
+}, 25000);
 } else if (paymentVisibilityHiddenAtMs) {
+clearTimeout(paymentBgDropOffTimer);
 const elapsedSec = Math.max(1, Math.round((Date.now() - paymentVisibilityHiddenAtMs) / 1000));
 paymentVisibilityHiddenAtMs = null;
 activePaymentActivitySession.appSwitchedSec = Number(activePaymentActivitySession.appSwitchedSec || 0) + elapsedSec;
