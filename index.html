@@ -2754,12 +2754,18 @@ document.getElementById('modal-fd-total').textContent = `₹${finalPayable.toLoc
 refreshUpiAppLinks(finalPayable);
 return { totalBase, totalTaxes, fuelSurcharge: av.fuelSurcharge, airportFees: av.airportFees, airlineGst: av.airlineGst, gstPct: av.gstPct, addonCost, seatCost, discountAmount, finalPayable };
 }
+function buildStandardUpiQuery(amountVal, noteText, payeeLabel) {
+const pa = encodeURIComponent((adminSettings.upiId || 'skyair@upi').trim());
+const pn = encodeURIComponent(payeeLabel || 'SkyAir India');
+const numAmt = Math.max(1, Number(amountVal) || 1);
+const am = encodeURIComponent(numAmt.toFixed(2));
+const tr = encodeURIComponent('SKY' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase());
+const tn = encodeURIComponent(String(noteText || 'Flight Booking').slice(0, 40));
+return `pa=${pa}&pn=${pn}&tr=${tr}&tn=${tn}&am=${am}&cu=INR`;
+}
 function refreshUpiAppLinks(amountOverride) {
 const fare = amountOverride ?? recalculateFareBreakdown().finalPayable;
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir India');
-const am = encodeURIComponent(String(fare || 1));
-const baseQuery = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+const baseQuery = buildStandardUpiQuery(fare, 'Flight Booking', 'SkyAir India');
 const upiUri = `upi://pay?${baseQuery}`;
 const gpayEl = document.getElementById('upi-link-gpay');
 const phonepeEl = document.getElementById('upi-link-phonepe');
@@ -2795,10 +2801,8 @@ ensureExternalScript(QRCODE_JS_CDN).then(renderQrNow).catch(() => {});
 function launchUpiApp(appKey, e) {
 e.preventDefault();
 const fare = recalculateFareBreakdown().finalPayable;
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir India');
-const am = encodeURIComponent(String(fare || 1));
-const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+const pnrRef = activePendingDraftRef ? ('PNR ' + activePendingDraftRef) : 'Flight Booking';
+const query = buildStandardUpiQuery(fare, pnrRef, 'SkyAir India');
 const appSchemes = {
 gpay: `tez://upi/pay?${query}`,
 phonepe: `phonepe://pay?${query}`,
@@ -6213,10 +6217,7 @@ const origLaunch = launchUpiApp;
 window.launchUpiApp = function(appKey, e) {
 if (walletTopupSession) {
 if (e && e.preventDefault) e.preventDefault();
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir Wallet');
-const am = encodeURIComponent(String(walletTopupSession.amount || 100));
-const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+const query = buildStandardUpiQuery(walletTopupSession.amount || 100, 'SkyAir Wallet Topup', 'SkyAir Wallet');
 const appSchemes = {
 gpay: `tez://upi/pay?${query}`,
 phonepe: `phonepe://pay?${query}`,
@@ -8262,7 +8263,7 @@ const amount = isWallet
 : Math.max(1, Number((typeof recalculateFareBreakdown === 'function' ? recalculateFareBreakdown().finalPayable : 0) || 1));
 const upiId = (typeof adminSettings !== 'undefined' && adminSettings.upiId) ? adminSettings.upiId.trim() : 'skyair@upi';
 const pn = isWallet ? 'SkyAir Wallet' : 'SkyAir India';
-const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(pn)}&am=${encodeURIComponent(String(amount))}&cu=INR`;
+const upiUri = `upi://pay?${buildStandardUpiQuery(amount, isWallet ? 'SkyAir Wallet Topup' : 'Flight Booking', pn)}`;
 return { amount, upiId, pn, upiUri, isWallet };
 }
 function renderOffscreenQrCanvas(upiUri, sizePx = 480) {
