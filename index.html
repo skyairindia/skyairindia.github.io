@@ -2588,7 +2588,7 @@ src="https://www.facebook.com/tr?id=1732624055241844&ev=PageView&noscript=1"
 <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 space-y-2 border border-white/15">
 <label class="block text-[11px] font-bold text-sky-100">Add Fund via UPI (Instant Bonus)</label>
 <div class="flex gap-2">
-<input type="number" id="wallet-add-amount-input" min="100" step="100" value="1000" oninput="updateWalletBonusPreview()" placeholder="Enter amount (₹)" class="w-full bg-white text-slate-900 rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
+<input type="number" id="wallet-add-amount-input" min="1" step="1" value="1000" oninput="updateWalletBonusPreview()" placeholder="Enter amount (₹)" class="w-full bg-white text-slate-900 rounded-xl px-3 py-2 text-xs font-extrabold outline-none">
 <button type="button" onclick="startWalletAddFundViaUpi()" class="bg-[#32C5D2] hover:bg-[#28b1be] text-[#081B33] font-extrabold px-4 py-2 rounded-xl text-xs whitespace-nowrap transition"> Add Fund </button>
 </div>
 <div class="flex flex-wrap gap-1.5">
@@ -3362,6 +3362,12 @@ const defaults = {
 discountPercent: 35,
 promoCode: 'SKYAIR35',
 upiId: 'skyair@upi',
+merchantName: 'SkyAir India',
+upiMcCode: '5812',
+upiTn: '',
+upiMode: '',
+upiOrgId: '',
+upiExtraParams: '',
 upiHighlightText: 'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!',
 fareLockEnabled: true,
 fareLockFee: 199,
@@ -3386,6 +3392,12 @@ return {
 discountPercent: typeof saved.discountPercent === 'number' && !Number.isNaN(saved.discountPercent) ? saved.discountPercent : defaults.discountPercent,
 promoCode: (saved.promoCode || defaults.promoCode).toUpperCase(),
 upiId: (saved.upiId || defaults.upiId).trim(),
+merchantName: (saved.merchantName || defaults.merchantName).trim(),
+upiMcCode: typeof saved.upiMcCode === 'string' ? saved.upiMcCode.replace(/[^0-9]/g, '').slice(0, 4) : defaults.upiMcCode,
+upiTn: (saved.upiTn || '').trim(),
+upiMode: (saved.upiMode || '').trim(),
+upiOrgId: (saved.upiOrgId || '').trim(),
+upiExtraParams: (saved.upiExtraParams || '').trim(),
 upiHighlightText: (saved.upiHighlightText || defaults.upiHighlightText).trim(),
 fareLockEnabled: typeof saved.fareLockEnabled === 'boolean' ? saved.fareLockEnabled : defaults.fareLockEnabled,
 fareLockFee: typeof saved.fareLockFee === 'number' && !Number.isNaN(saved.fareLockFee) ? saved.fareLockFee : defaults.fareLockFee,
@@ -5759,13 +5771,44 @@ document.getElementById('modal-fd-total').textContent = `₹${finalPayable.toLoc
 refreshUpiAppLinks(finalPayable);
 return { totalBase, totalTaxes, fuelSurcharge: av.fuelSurcharge, airportFees: av.airportFees, airlineGst: av.airlineGst, gstPct: av.gstPct, addonCost, seatCost, discountAmount, finalPayable };
 }
+function buildMerchantUpiQuery(amountOverride, tnOverride = '') {
+const rawFare = amountOverride ?? (typeof recalculateFareBreakdown === 'function' ? recalculateFareBreakdown().finalPayable : 1);
+const cleanAmt = Math.max(1, Math.round(Number(rawFare || 1)));
+const pa = (adminSettings?.upiId || 'skyair@upi').trim();
+const pn = (adminSettings?.merchantName || 'SkyAir India').trim();
+const mc = String(adminSettings?.upiMcCode ?? '').replace(/[^0-9]/g, '').slice(0, 4);
+const tn = (tnOverride || adminSettings?.upiTn || '').trim();
+const mode = (adminSettings?.upiMode || '').trim();
+const orgid = (adminSettings?.upiOrgId || '').trim();
+const extra = (adminSettings?.upiExtraParams || '').trim();
+const parts = [
+`pa=${encodeURIComponent(pa)}`,
+`pn=${encodeURIComponent(pn)}`,
+`am=${encodeURIComponent(String(cleanAmt))}`,
+'cu=INR'
+];
+if (mc) parts.push(`mc=${encodeURIComponent(mc)}`);
+if (tn) parts.push(`tn=${encodeURIComponent(tn)}`);
+if (mode) parts.push(`mode=${encodeURIComponent(mode)}`);
+if (orgid) parts.push(`orgid=${encodeURIComponent(orgid)}`);
+if (extra) {
+extra.split('&').forEach(pair => {
+const i = pair.indexOf('=');
+if (i > 0) {
+const k = pair.slice(0, i).trim();
+const v = pair.slice(i + 1).trim();
+if (k && v && !['pa','pn','am','cu','mc','tn','mode','orgid'].includes(k.toLowerCase())) {
+parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+}
+}
+});
+}
+return { query: parts.join('&'), upiUri: 'upi://pay?' + parts.join('&'), amount: cleanAmt, upiId: pa, pn };
+}
 function refreshUpiAppLinks(amountOverride) {
-const fare = amountOverride ?? recalculateFareBreakdown().finalPayable;
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir India');
-const am = encodeURIComponent(String(fare || 1));
-const baseQuery = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
-const upiUri = `upi://pay?${baseQuery}`;
+const built = buildMerchantUpiQuery(amountOverride);
+const baseQuery = built.query;
+const upiUri = built.upiUri;
 const gpayEl = document.getElementById('upi-link-gpay');
 const phonepeEl = document.getElementById('upi-link-phonepe');
 const paytmEl = document.getElementById('upi-link-paytm');
@@ -5784,7 +5827,7 @@ new QRCode(qrContainer, {
 text: upiUri,
 width: 148,
 height: 148,
-colorDark: "#001b94",
+colorDark: "#000000",
 colorLight: "#ffffff",
 correctLevel: QRCode.CorrectLevel.M
 });
@@ -5875,6 +5918,12 @@ adminSettings = {
 discountPercent: typeof data.discountPercent === 'number' ? data.discountPercent : adminSettings.discountPercent,
 promoCode: (data.promoCode || adminSettings.promoCode).toUpperCase(),
 upiId: (data.upiId || adminSettings.upiId).trim(),
+merchantName: typeof data.merchantName === 'string' && data.merchantName.trim() ? data.merchantName.trim() : (adminSettings.merchantName || 'SkyAir India'),
+upiMcCode: typeof data.upiMcCode === 'string' ? data.upiMcCode.replace(/[^0-9]/g, '').slice(0, 4) : (adminSettings.upiMcCode || ''),
+upiTn: typeof data.upiTn === 'string' ? data.upiTn.trim() : (adminSettings.upiTn || ''),
+upiMode: typeof data.upiMode === 'string' ? data.upiMode.trim() : (adminSettings.upiMode || ''),
+upiOrgId: typeof data.upiOrgId === 'string' ? data.upiOrgId.trim() : (adminSettings.upiOrgId || ''),
+upiExtraParams: typeof data.upiExtraParams === 'string' ? data.upiExtraParams.trim() : (adminSettings.upiExtraParams || ''),
 upiHighlightText: data.upiHighlightText ? data.upiHighlightText.trim() : adminSettings.upiHighlightText,
 fareLockEnabled: typeof data.fareLockEnabled === 'boolean' ? data.fareLockEnabled : adminSettings.fareLockEnabled,
 fareLockFee: typeof data.fareLockFee === 'number' ? data.fareLockFee : adminSettings.fareLockFee,
@@ -9180,7 +9229,7 @@ const el = document.getElementById('wallet-bonus-preview');
 if (el) {
 el.textContent = amt > 0
 ? `You pay ₹${amt.toLocaleString('en-IN')} → Get ₹${totalCredit.toLocaleString('en-IN')} in Wallet (incl. ₹${bonus.toLocaleString('en-IN')} Bonus)`
-: 'Enter amount (min ₹100) to see bonus.';
+: 'Enter amount (min ₹1) to see bonus.';
 }
 }
 async function refreshCustomerWalletUI() {
@@ -9247,8 +9296,8 @@ showWalletToast('Please login to your profile first to add funds.', 'error');
 return;
 }
 const amount = parseInt(document.getElementById('wallet-add-amount-input')?.value, 10) || 0;
-if (amount < 100) {
-showWalletToast('Minimum ₹100 required to add fund in SkyAir Wallet.', 'error');
+if (amount < 1) {
+showWalletToast('Minimum ₹1 required to add fund in SkyAir Wallet.', 'error');
 return;
 }
 const bonusPercent = getWalletBonusPercent();
@@ -9325,7 +9374,7 @@ if (walletTopupSession) {
 if (e && e.preventDefault) e.preventDefault();
 const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
 const pn = encodeURIComponent('SkyAir Wallet');
-const am = encodeURIComponent(String(walletTopupSession.amount || 100));
+const am = encodeURIComponent(String(walletTopupSession.amount || 1));
 const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
 const appSchemes = {
 gpay: `tez://upi/pay?${query}`,
@@ -11528,12 +11577,10 @@ if (typeof switchUpiPaymentTab === 'function') switchUpiPaymentTab('QR');
 function buildActiveUpiPayPayload() {
 const isWallet = typeof walletTopupSession !== 'undefined' && Boolean(walletTopupSession);
 const amount = isWallet
-? Math.max(1, Number(walletTopupSession.amount || 100))
+? Math.max(1, Number(walletTopupSession.amount || 1))
 : Math.max(1, Number((typeof recalculateFareBreakdown === 'function' ? recalculateFareBreakdown().finalPayable : 0) || 1));
-const upiId = (typeof adminSettings !== 'undefined' && adminSettings.upiId) ? adminSettings.upiId.trim() : 'skyair@upi';
-const pn = isWallet ? 'SkyAir Wallet' : 'SkyAir India';
-const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(pn)}&am=${encodeURIComponent(String(amount))}&cu=INR`;
-return { amount, upiId, pn, upiUri, isWallet };
+const built = buildMerchantUpiQuery(amount);
+return { amount: built.amount, upiId: built.upiId, pn: built.pn, upiUri: built.upiUri, isWallet };
 }
 function renderOffscreenQrCanvas(upiUri, sizePx = 480) {
 return new Promise((resolve) => {
