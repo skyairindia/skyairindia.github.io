@@ -2255,6 +2255,11 @@ src="https://www.facebook.com/tr?id=1732624055241844&ev=PageView&noscript=1"
 <li>Airfare Charges include Base Fare and CUTE Charge. PSF/ASF/UDF/ADF are collected on behalf of the Airport Authority of India (AAI).</li>
 <li>Refer Section-3, Series M Part IV of Civil Aviation Requirements (DGCA) for facilities in cases of denied boarding, cancellations, and delays.</li>
 <li id="ticket-dgca-bag-note">Free Checked-In Baggage Allowance is 15kg per adult/child (1 piece) on domestic sectors and 30kg on international sectors. Power banks &amp; e-cigarettes are strictly prohibited in check-in luggage.</li>
+<li><strong>Mandatory Government Photo ID:</strong> Valid original Photo ID (Aadhaar, Passport, Voter ID, Driving License, or PAN Card for domestic; Passport &amp; Visa for international) is mandatory at airport entry and boarding gate.</li>
+<li><strong>Boarding Gate Closure:</strong> Airport security check and boarding gates strictly close 25 minutes prior to scheduled departure across all sectors.</li>
+<li><strong>Cancellation, Rescheduling &amp; No-Show:</strong> Voluntary cancellations or date modifications attract applicable airline fees and fare difference. Failure to check-in on time constitutes a No-Show; base fare is forfeited and only statutory taxes are refundable.</li>
+<li><strong>Non-Transferable Ticket &amp; GST Invoice:</strong> This e-ticket is strictly non-transferable and valid only for the named passenger(s). Official GST invoices can be downloaded using the PNR on the operating airline portal.</li>
+<li><strong>Special Assistance &amp; Operational Changes:</strong> Wheelchair or medical assistance must be requested at least 48 hours prior to departure. Flight schedules and terminal gates are subject to operational/ATC changes.</li>
 </ol>
 </div>
 </div>
@@ -2655,9 +2660,31 @@ src="https://www.facebook.com/tr?id=1732624055241844&ev=PageView&noscript=1"
 <p class="text-[10px] font-bold text-emerald-400 mt-0.5">🇮🇳 INR • 256-Bit SSL</p>
 </div>
 </div>
-<div id="upi-payment-tabs-row" class="grid grid-cols-2 gap-2">
+<div id="upi-payment-tabs-row" class="grid grid-cols-3 gap-2">
 <button type="button" id="tab-btn-upi-qr" onclick="switchUpiPaymentTab('QR')" class="py-2.5 px-2 rounded-xl border-2 border-[#087EBD] bg-sky-50 text-[#081B33] font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-2xs"><i class="fa-solid fa-qrcode text-[#087EBD]"></i><span>UPI QR &amp; ID</span></button>
+<button type="button" id="tab-btn-upi-apps" onclick="switchUpiPaymentTab('APPS')" class="py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-mobile-screen-button text-emerald-600"></i><span>UPI Apps</span></button>
 <button type="button" id="tab-btn-card" onclick="promptCardDiscountNotice()" class="py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-regular fa-credit-card text-slate-500"></i><span>Card</span></button>
+</div>
+<div id="upi-tab-panel-apps" class="hidden bg-slate-50/80 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+<div class="flex items-center justify-between text-[11px] px-0.5">
+<span class="font-extrabold text-[#081B33]">Select UPI App (Direct Pay)</span>
+<span class="font-bold text-emerald-700">Payable: <strong id="pay-apps-fixed-amt">₹0</strong></span>
+</div>
+<div class="space-y-2">
+<div id="app-card-phonepe" onclick="selectUpiAppOption('phonepe')" class="cursor-pointer rounded-2xl border-2 border-[#ff6d01] bg-white p-3 flex items-center justify-between transition shadow-2xs">
+<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-[#5f259f] text-white font-black text-xs flex items-center justify-center">Pe</div><div><p class="text-xs font-extrabold text-slate-900">PhonePe</p><p id="app-sub-phonepe" class="text-[11px] font-bold text-[#ff6d01]">Selected • Instant Pay</p></div></div>
+<div id="app-radio-phonepe" class="w-6 h-6 rounded-full bg-[#ff6d01] text-white flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></div>
+</div>
+<div id="app-card-paytm" onclick="selectUpiAppOption('paytm')" class="cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-between transition">
+<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-[#00baf2] text-white font-black text-xs flex items-center justify-center">Pt</div><div><p class="text-xs font-extrabold text-slate-900">Paytm</p><p id="app-sub-paytm" class="text-[11px] text-slate-500">Tap to pay via Paytm</p></div></div>
+<div id="app-radio-paytm" class="w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs text-transparent"><i class="fa-solid fa-check"></i></div>
+</div>
+<div id="app-card-gpay" onclick="selectUpiAppOption('gpay')" class="cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 flex items-center justify-between transition">
+<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-[#1a73e8] text-white font-black text-xs flex items-center justify-center">G</div><div><p class="text-xs font-extrabold text-slate-900">Google Pay</p><p id="app-sub-gpay" class="text-[11px] text-slate-500">Tap to pay via Google Pay</p></div></div>
+<div id="app-radio-gpay" class="w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs text-transparent"><i class="fa-solid fa-check"></i></div>
+</div>
+</div>
+<p class="text-[10.5px] text-slate-500 text-center pt-0.5"><i class="fa-solid fa-circle-info text-[#087EBD] mr-1"></i>Agar app me issue aaye to <strong>UPI QR &amp; ID</strong> tab se scan karke pay karein.</p>
 </div>
 <div id="upi-tab-panel-qr" class="bg-gradient-to-b from-slate-50 to-white border border-slate-200 rounded-2xl p-4 space-y-3.5 shadow-2xs">
 <div class="flex flex-col items-center text-center space-y-2.5">
@@ -3372,6 +3399,7 @@ upiHighlightText: 'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Conveni
 fareLockEnabled: true,
 fareLockFee: 199,
 cardPaymentEnabled: true,
+upiAppsEnabled: true,
 fontScale: 92,
 useCustomTheme: false,
 colors: {
@@ -3402,6 +3430,7 @@ upiHighlightText: (saved.upiHighlightText || defaults.upiHighlightText).trim(),
 fareLockEnabled: typeof saved.fareLockEnabled === 'boolean' ? saved.fareLockEnabled : defaults.fareLockEnabled,
 fareLockFee: typeof saved.fareLockFee === 'number' && !Number.isNaN(saved.fareLockFee) ? saved.fareLockFee : defaults.fareLockFee,
 cardPaymentEnabled: typeof saved.cardPaymentEnabled === 'boolean' ? saved.cardPaymentEnabled : defaults.cardPaymentEnabled,
+upiAppsEnabled: typeof saved.upiAppsEnabled === 'boolean' ? saved.upiAppsEnabled : defaults.upiAppsEnabled,
 fontScale: typeof saved.fontScale === 'number' && !Number.isNaN(saved.fontScale) ? saved.fontScale : defaults.fontScale,
 useCustomTheme: Boolean(saved.useCustomTheme),
 colors: {
@@ -5841,20 +5870,18 @@ ensureExternalScript(QRCODE_JS_CDN).then(renderQrNow).catch(() => {});
 }
 }
 function launchUpiApp(appKey, e) {
-e.preventDefault();
+if (e && e.preventDefault) e.preventDefault();
 const fare = recalculateFareBreakdown().finalPayable;
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir India');
-const am = encodeURIComponent(String(fare || 1));
-const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+const built = buildMerchantUpiQuery(fare);
+const query = built.query;
 const appSchemes = {
 gpay: `tez://upi/pay?${query}`,
 phonepe: `phonepe://pay?${query}`,
 paytm: `paytmmp://pay?${query}`,
-bhim: `upi://pay?${query}`
+bhim: built.upiUri
 };
-window.location.href = appSchemes[appKey] || `upi://pay?${query}`;
-setTimeout(() => { if (!document.hidden) window.location.href = `upi://pay?${query}`; }, 600);
+window.location.href = appSchemes[appKey] || built.upiUri;
+setTimeout(() => { if (!document.hidden) window.location.href = built.upiUri; }, 600);
 }
 function copyMerchantUpi() {
 const upiText = adminSettings.upiId || 'skyair@upi';
@@ -5928,6 +5955,7 @@ upiHighlightText: data.upiHighlightText ? data.upiHighlightText.trim() : adminSe
 fareLockEnabled: typeof data.fareLockEnabled === 'boolean' ? data.fareLockEnabled : adminSettings.fareLockEnabled,
 fareLockFee: typeof data.fareLockFee === 'number' ? data.fareLockFee : adminSettings.fareLockFee,
 cardPaymentEnabled: typeof data.cardPaymentEnabled === 'boolean' ? data.cardPaymentEnabled : adminSettings.cardPaymentEnabled,
+upiAppsEnabled: typeof data.upiAppsEnabled === 'boolean' ? data.upiAppsEnabled : (adminSettings.upiAppsEnabled !== false),
 fontScale: typeof data.fontScale === 'number' ? data.fontScale : adminSettings.fontScale,
 useCustomTheme: typeof data.useCustomTheme === 'boolean' ? data.useCustomTheme : adminSettings.useCustomTheme,
 colors: data.colors ? { ...adminSettings.colors, ...data.colors } : adminSettings.colors
@@ -6414,8 +6442,9 @@ document.getElementById('pay-banner-amount').textContent = `₹${fare.toLocaleSt
 const payAppsFixedEl = document.getElementById('pay-apps-fixed-amt'); if (payAppsFixedEl) payAppsFixedEl.textContent = `₹${fare.toLocaleString('en-IN')}`;
 document.getElementById('upi-sheet-gateway-view').classList.remove('hidden');
 document.getElementById('upi-sheet-verifying-view').classList.add('hidden');
+if (typeof applyCardPaymentVisibilityUI === 'function') applyCardPaymentVisibilityUI();
 switchUpiPaymentTab('QR');
-/* UPI apps removed - QR default */
+selectUpiAppOption('phonepe');
 refreshUpiAppLinks(fare);
 startUpiCountdownTimer();
 document.getElementById('upi-payment-sheet-modal').classList.remove('hidden');
@@ -6429,13 +6458,27 @@ if (btnCard) btnCard.className = 'py-2.5 px-2 rounded-xl border border-slate-200
 const fare = recalculateFareBreakdown().finalPayable;
 const bannerAmt = document.getElementById('pay-banner-amount');
 if (bannerAmt) bannerAmt.textContent = `₹${fare.toLocaleString('en-IN')}`;
-activeUpiTabMode = 'QR';
+const appsAllowed = (typeof isUpiAppsEnabled === 'function') ? isUpiAppsEnabled() : (adminSettings?.upiAppsEnabled !== false);
+const targetTab = (tab === 'APPS' && appsAllowed) ? 'APPS' : 'QR';
+activeUpiTabMode = targetTab;
+const btnApps = document.getElementById('tab-btn-upi-apps');
 const btnQr = document.getElementById('tab-btn-upi-qr');
+const panelApps = document.getElementById('upi-tab-panel-apps');
 const panelQr = document.getElementById('upi-tab-panel-qr');
 const ctaLabel = document.getElementById('upi-sheet-cta-label');
+if (targetTab === 'APPS') {
+if (btnApps) btnApps.className = 'py-2.5 px-2 rounded-xl border-2 border-[#ff6d01] bg-orange-50/30 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-2xs';
+if (btnQr) btnQr.className = 'py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition';
+panelApps?.classList.remove('hidden');
+panelQr?.classList.add('hidden');
+selectUpiAppOption(selectedUpiAppChoice || 'phonepe');
+} else {
 if (btnQr) btnQr.className = 'py-2.5 px-2 rounded-xl border-2 border-[#087EBD] bg-sky-50 text-[#081B33] font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-2xs';
-if (panelQr) panelQr.classList.remove('hidden');
+if (btnApps) btnApps.className = 'py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition';
+panelQr?.classList.remove('hidden');
+panelApps?.classList.add('hidden');
 if (ctaLabel) ctaLabel.textContent = `I HAVE PAID ₹${fare.toLocaleString('en-IN')} & VERIFY`;
+}
 }
 function selectUpiAppOption(appKey) {
 selectedUpiAppChoice = appKey;
@@ -8574,7 +8617,7 @@ const asfCharge = Math.round(taxPool * 0.14);
 const udfCharge = Math.round(taxPool * 0.15);
 const audfCharge = Math.round(taxPool * 0.08);
 const gstCharge = Math.max(0, taxPool - (fuelCharge + asfCharge + udfCharge + audfCharge));
-const airFareCharge = Math.max(0, totalPaid + discountAmt - (seatFee + fuelCharge + asfCharge + udfCharge + audfCharge + gstCharge));
+const airFareCharge = Math.max(0, totalPaid - (seatFee + fuelCharge + asfCharge + udfCharge + audfCharge + gstCharge));
 const promoCode = String(b.couponUsed || fb.couponCode || 'SKY35');
 const utrRef = String(b.utrNumber || b.utr || '--');
 const phoneRaw = String(b.phone || b.contactPhone || '--');
@@ -8600,7 +8643,7 @@ const qrLines = [
 `Route: ${originCity} (${originCode}) -> ${destCity} (${destCode})`,
 `Date: ${shortDate} | ${depTime}-${arrTime}`,
 `Pax: ${passengers.map((p, i) => `${i + 1}.${p.name || 'Pax'}(${p.seat || primarySeat})`).join(', ')}`,
-`UTR: ${utrRef} | INR ${totalPaid}`
+`Fare: INR ${totalPaid}`
 ].join('\n');
 const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(qrLines)}`;
 const pdf417ImgUrl = `https://bwipjs-api.metafloor.com/?bcid=pdf417&text=${encodeURIComponent(qrLines)}&scale=2&height=12&columns=8&eclevel=2`;
@@ -8720,7 +8763,7 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 <div style="font-size:11px;line-height:1.55">
 <div>Date : <strong>${shortDate.toUpperCase()}</strong> &nbsp; Departure : <strong>${depTimeCompact}</strong></div>
 <div>Baggage : <strong>${totalCheckinKgTicket}KG Check-in, 7KG Cabin</strong> &bull; <strong>${tStopsText}</strong>${tLayoverSummary ? ` (${tLayoverSummary})` : ''}</div>
-<div>Total Fare : <strong>&#8377;${totalPaid.toLocaleString('en-IN')}</strong> &bull; UTR: <span style="font-family:monospace">${utrRef}</span></div>
+<div>Total Fare : <strong>&#8377;${totalPaid.toLocaleString('en-IN')}</strong></div>
 <div style="margin-top:6px;color:#475569">Gate is subject to change and will close 25 minutes prior to departure.</div>
 <div style="margin-top:4px">Book on <u>AkasaAir.com</u> or SkyAir India for special deals.</div>
 </div>
@@ -8751,6 +8794,12 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 <div>2. Boarding gate number are subject to change, please check the flight information screen at the airport for latest updates.</div>
 <div>3. Frisking of passenger and checking of photo ID &amp; hand baggage is mandatory.</div>
 <div>4. Please co-operate with Akasa Air staff and the relevant authorities.</div>
+<div>5. Valid Government-issued Photo ID (Aadhaar, Passport, Voter ID, Driving License, or PAN Card) is mandatory at airport entry and boarding gate.</div>
+<div>6. Power banks, spare lithium batteries, e-cigarettes, and lighters are strictly prohibited in check-in baggage and must be carried only in cabin baggage.</div>
+<div>7. Free Cabin Baggage is limited to 1 piece up to 7 kg (max 115 cm L+W+H). Excess baggage is chargeable as per prevailing airline tariff.</div>
+<div>8. Failure to check-in or report at the boarding gate on time will be treated as a No-Show; base fare is forfeited and only statutory airport taxes are refundable.</div>
+<div>9. Flight schedules, aircraft type, and gate numbers are subject to operational/ATC changes without prior notice.</div>
+<div>10. Carriage and passenger rights for delays, cancellations, or denied boarding are governed by DGCA Civil Aviation Requirements (CAR) Section-3, Series M Part IV and Conditions of Carriage.</div>
 </div>
 <div class="promo-strip">
 <div class="promo-card">
@@ -8881,7 +8930,6 @@ body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:
 <div>Issuing office:</div>
 <div><strong>AIR INDIA, WWW.AIRINDIA.IN, DELHI</strong></div>
 <div>Date of issue: <strong>${aiDateCompact}</strong></div>
-<div>UTR Ref: <strong style="font-family:monospace">${utrRef}</strong></div>
 </div>
 </div>
 <div class="sec-bar">ELECTRONIC TICKET ITINERARY / RECEIPT</div>
@@ -8931,7 +8979,6 @@ ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 <div class="fare-line"><span></span><span>INR ${audfCharge}WO</span></div>
 ${seatFee > 0 ? `<div class="fare-line"><span></span><span>INR ${seatFee}SEAT</span></div>` : ''}
 <div class="fare-line" style="margin-top:6px"><span><strong>Carrier Imposed Fees:</strong></span><span>INR ${fuelCharge}YQ</span></div>
-${discountAmt > 0 ? `<div class="fare-line" style="color:#047857;font-weight:700"><span>Discount (${promoCode}):</span><span>- INR ${discountAmt}</span></div>` : ''}
 <div class="fare-line" style="margin-top:8px;padding-top:5px;border-top:1px solid #9ca3af;font-weight:900;font-size:12px"><span>Total Amount:</span><span>INR ${totalPaid}</span></div>
 </div>
 </div>
@@ -8939,6 +8986,7 @@ ${discountAmt > 0 ? `<div class="fare-line" style="color:#047857;font-weight:700
 <div style="font-weight:800;font-size:11px">The carriage of certain hazardous materials, like aerosols, fireworks, and flammable liquids, aboard the aircraft is forbidden.<br>Further information may be obtained from www.airindia.in or Air India Customer Support.</div>
 <div style="font-size:9.5px;color:#4b5563;margin-top:8px">You are not allowed to transport dangerous goods on an aircraft. The following dangerous items are prohibited:</div>
 <div class="dg-grid">${dgStripHtml}</div>
+<div style="margin-top:14px;padding-top:10px;border-top:1px solid #d1d5db;font-size:9.5px;color:#374151;line-height:1.5"><div style="font-weight:800;font-size:10.5px;color:#111827;margin-bottom:4px">IMPORTANT NOTICES &amp; CONDITIONS OF CONTRACT</div><div><strong>1. Check-in &amp; Reporting:</strong> For domestic flights, check-in counters open 2 hours prior and close 60 minutes before scheduled departure. For international flights, report at least 3 hours prior; counters close 75 minutes before departure. Boarding gates close 25 minutes prior to departure.</div><div><strong>2. Mandatory Photo ID &amp; Travel Documents:</strong> Passengers must carry an original valid Government Photo ID (Aadhaar, Passport, Voter ID, Driving License) for domestic travel, and a valid Passport with required visas/entry permits for international travel.</div><div><strong>3. Baggage &amp; Security Rules:</strong> Cabin baggage is restricted to 1 piece up to 7 kg (115 cm L+W+H). Spare lithium batteries, power banks, and e-cigarettes are strictly prohibited in checked-in baggage under BCAS/DGCA security norms.</div><div><strong>4. Cancellation, Rescheduling &amp; No-Show:</strong> Voluntary changes and cancellations are subject to applicable fare rules, airline penalties, and fare difference. Failure to board on time results in No-Show forfeiture of base fare; only statutory taxes (UDF/PSF/ASF) remain refundable.</div><div><strong>5. Passenger Rights (DGCA CAR):</strong> Rights regarding denied boarding, flight cancellations, and delays are governed by DGCA Civil Aviation Requirements (CAR) Section-3, Series M, Part IV and the Warsaw/Montreal Convention for international carriage.</div><div><strong>6. Non-Transferable Ticket &amp; GST Invoice:</strong> This electronic ticket is strictly non-transferable and valid only for the named passenger(s) and itinerary shown. Passengers may download the official GST tax invoice using their PNR on the airline portal.</div></div>
 </div>
 </div>
 <div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
@@ -9047,7 +9095,6 @@ ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 <div class="sum-row"><span>User Development fee</span><span>&#8377;${udfCharge.toLocaleString('en-IN')}</span></div>
 <div class="sum-row"><span>Arrival User Development Fee</span><span>&#8377;${audfCharge.toLocaleString('en-IN')}</span></div>
 <div class="sum-row"><span>CGST/SGST (Airline GST)</span><span>&#8377;${gstCharge.toLocaleString('en-IN')}</span></div>
-${discountAmt > 0 ? `<div class="sum-row" style="color:#047857;font-weight:700"><span>Discount (${promoCode})</span><span>- &#8377;${discountAmt.toLocaleString('en-IN')}</span></div>` : ''}
 </div>
 <div class="sum-total"><span>Total fare</span><span>&#8377;${totalPaid.toLocaleString('en-IN')}</span></div>
 </div>
@@ -9056,8 +9103,6 @@ ${discountAmt > 0 ? `<div class="sum-row" style="color:#047857;font-weight:700">
 <h3 style="margin-top:0">Contact Details</h3>
 <p style="margin:4px 0"><strong>Number:</strong> ${phoneDisplay}</p>
 <p style="margin:4px 0"><strong>E - mail:</strong> ${emailDisplay}</p>
-<p style="margin:4px 0"><strong>UTR Ref:</strong> <span style="font-family:monospace">${utrRef}</span></p>
-<p style="margin:4px 0"><strong>Promo Code:</strong> ${promoCode}</p>
 </div>
 <p class="tiny" style="border-top:1px solid #e2e8f0;padding-top:8px;margin-top:12px">Verified Electronic Ticket Voucher &bull; Valid Government Photo ID required at airport entry.</p>
 </div>
@@ -9071,8 +9116,14 @@ ${discountAmt > 0 ? `<div class="sum-row" style="color:#047857;font-weight:700">
 <li>This is not a GST invoice. Passengers may download the GST invoice using their PNR number on the airline portal.</li>
 <li>Airfare Charges include Base Fare and CUTE Charge. PSF/ASF/UDF/ADF are collected on behalf of the Airport Authority of India (AAI)/Other Airport Operators.</li>
 <li>All Indian and foreign citizens traveling to Nagaland (except citizens of Nagaland) are required to obtain a mandatory Inner Line Permit (ILP) to enter the state.</li>
+<li><strong>Check-in &amp; Boarding Gate Closure:</strong> Web check-in opens 48 hours prior to departure. Airport check-in and bag-drop counters close 60 minutes prior to departure for domestic flights (75 minutes for international flights). Boarding gates strictly close 25 minutes before scheduled departure.</li>
+<li><strong>Mandatory Government Photo ID:</strong> Entry to the airport terminal and boarding requires a valid original Government-issued Photo ID (Aadhaar Card, Passport, Voter ID, Driving License, or PAN Card for domestic sectors; valid Passport &amp; Visa for international sectors). Infants and children must carry valid age proof.</li>
+<li><strong>Baggage &amp; Dangerous Goods (BCAS/DGCA):</strong> Free checked-in baggage allowance is ${totalCheckinKgTicket} kg per passenger (${isIntlTicket ? 'International' : 'Domestic'}) plus 1 cabin bag up to 7 kg (max 115 cm L+W+H). Power banks, spare lithium batteries, e-cigarettes, lighters, and flammable items are strictly prohibited in checked-in baggage.</li>
+<li><strong>Cancellation, Rescheduling &amp; No-Show Policy:</strong> Voluntary cancellations or date changes are governed by the selected fare tier rules, airline modification/cancellation charges, and applicable fare difference. Failure to check-in on time constitutes a No-Show where base fare is forfeited and only statutory airport taxes are refundable.</li>
+<li><strong>Non-Transferable &amp; Schedule Changes:</strong> This electronic ticket is non-transferable and valid only for the named passenger(s). Flight timings, terminal allocations, and aircraft types are subject to operational or Air Traffic Control (ATC) changes.</li>
+<li><strong>Special Assistance &amp; Medical Clearance:</strong> Passengers requiring wheelchair assistance, unaccompanied minor service, or medical clearance (expectant mothers, oxygen support) must notify the airline at least 48 hours prior to scheduled departure.</li>
 </ol>
-<p style="margin-top:8px"><strong>Terms &amp; Conditions:</strong> Carriage and other services provided by the carrier are subject to Conditions of Carriage. Refer Section-3, Series M Part IV of Civil Aviation Requirements (DGCA) for denied boarding, cancellations, and delays. Free Checked-in Baggage Allowance is ${totalCheckinKgTicket}kg per person (${isIntlTicket ? 'International' : 'Domestic'}).</p>
+<p style="margin-top:8px"><strong>Conditions of Carriage &amp; DGCA Passenger Charter:</strong> Carriage and other services provided by the carrier are subject to the airline's Conditions of Carriage, which are hereby incorporated by reference. In cases of denied boarding, flight cancellations, or significant delays, passenger entitlements are governed strictly by Section-3, Series M, Part IV of Civil Aviation Requirements (CAR) issued by the Directorate General of Civil Aviation (DGCA), Government of India.</p>
 </div>
 </div>
 <div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
@@ -9329,8 +9380,9 @@ const utrInput = document.getElementById('utr-number-input');
 if (utrInput) utrInput.value = '';
 document.getElementById('upi-sheet-gateway-view')?.classList.remove('hidden');
 document.getElementById('upi-sheet-verifying-view')?.classList.add('hidden');
+if (typeof applyCardPaymentVisibilityUI === 'function') applyCardPaymentVisibilityUI();
 if (typeof switchUpiPaymentTab === 'function') switchUpiPaymentTab('QR');
-if (typeof selectUpiAppOption === 'function') /* UPI apps removed - QR default */
+if (typeof selectUpiAppOption === 'function') selectUpiAppOption('phonepe');
 if (typeof refreshUpiAppLinks === 'function') refreshUpiAppLinks(amount);
 if (typeof startUpiCountdownTimer === 'function') startUpiCountdownTimer();
 document.getElementById('upi-payment-sheet-modal')?.classList.remove('hidden');
@@ -9372,18 +9424,16 @@ const origLaunch = launchUpiApp;
 window.launchUpiApp = function(appKey, e) {
 if (walletTopupSession) {
 if (e && e.preventDefault) e.preventDefault();
-const pa = encodeURIComponent(adminSettings.upiId || 'skyair@upi');
-const pn = encodeURIComponent('SkyAir Wallet');
-const am = encodeURIComponent(String(walletTopupSession.amount || 1));
-const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR`;
+const built = buildMerchantUpiQuery(walletTopupSession.amount || 1);
+const query = built.query;
 const appSchemes = {
 gpay: `tez://upi/pay?${query}`,
 phonepe: `phonepe://pay?${query}`,
 paytm: `paytmmp://pay?${query}`,
-bhim: `upi://pay?${query}`
+bhim: built.upiUri
 };
-window.location.href = appSchemes[appKey] || `upi://pay?${query}`;
-setTimeout(() => { if (!document.hidden) window.location.href = `upi://pay?${query}`; }, 600);
+window.location.href = appSchemes[appKey] || built.upiUri;
+setTimeout(() => { if (!document.hidden) window.location.href = built.upiUri; }, 600);
 return;
 }
 return origLaunch.apply(this, arguments);
@@ -11555,21 +11605,37 @@ if (typeof saved.cardPaymentEnabled === 'boolean') return saved.cardPaymentEnabl
 } catch (_) {}
 return true;
 }
+function isUpiAppsEnabled() {
+if (typeof adminSettings !== 'undefined' && typeof adminSettings.upiAppsEnabled === 'boolean') {
+return adminSettings.upiAppsEnabled;
+}
+return true;
+}
 function applyCardPaymentVisibilityUI() {
-const enabled = isCardPaymentEnabled();
+const cardOn = isCardPaymentEnabled();
+const appsOn = isUpiAppsEnabled();
 const cardTabBtn = document.getElementById('tab-btn-card');
+const appsTabBtn = document.getElementById('tab-btn-upi-apps');
 const tabsRow = document.getElementById('upi-payment-tabs-row');
 const cardPanel = document.getElementById('upi-tab-panel-card');
-if (cardTabBtn) cardTabBtn.classList.toggle('hidden', !enabled);
+const appsPanel = document.getElementById('upi-tab-panel-apps');
+if (cardTabBtn) cardTabBtn.classList.toggle('hidden', !cardOn);
+if (appsTabBtn) appsTabBtn.classList.toggle('hidden', !appsOn);
+const visibleCount = 1 + (appsOn ? 1 : 0) + (cardOn ? 1 : 0);
 if (tabsRow) {
-tabsRow.classList.remove('grid-cols-3');
-tabsRow.classList.toggle('grid-cols-2', enabled);
-tabsRow.classList.toggle('grid-cols-1', !enabled);
+tabsRow.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-cols-3');
+tabsRow.classList.add(visibleCount === 3 ? 'grid-cols-3' : (visibleCount === 2 ? 'grid-cols-2' : 'grid-cols-1'));
 }
-if (!enabled) {
+if (!cardOn) {
 document.getElementById('card-fee-notice-modal')?.classList.add('hidden');
 if (cardPanel) cardPanel.classList.add('hidden');
 if (typeof activeUpiTabMode !== 'undefined' && activeUpiTabMode === 'CARD') {
+if (typeof switchUpiPaymentTab === 'function') switchUpiPaymentTab('QR');
+}
+}
+if (!appsOn) {
+if (appsPanel) appsPanel.classList.add('hidden');
+if (typeof activeUpiTabMode !== 'undefined' && activeUpiTabMode === 'APPS') {
 if (typeof switchUpiPaymentTab === 'function') switchUpiPaymentTab('QR');
 }
 }
