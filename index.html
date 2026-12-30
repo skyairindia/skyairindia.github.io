@@ -8851,88 +8851,6 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 </div>
 </div>
 <div class="no-print"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
-<script>
-window.recoveryExtraDiscountAmt = 0;
-async function checkAndApplyMagicResumeLink() {
-try {
-const params = new URLSearchParams(window.location.search);
-const resumePnr = String(params.get('resume') || '').trim().toUpperCase();
-if (!resumePnr) return;
-const urlOff = Math.max(0, Math.min(1000, parseInt(params.get('off') || '0', 10) || 0));
-let bk = null;
-if (firebaseDb) {
-try {
-const snap = await firebaseDb.collection('skyair_customer_bookings').doc(resumePnr).get();
-if (snap.exists) bk = snap.data();
-} catch (_) {}
-}
-if (!bk) {
-try {
-const allLocal = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
-bk = allLocal.find(x => String(x?.pnr || '').toUpperCase() === resumePnr) || null;
-} catch (_) {}
-}
-const cleanUrl = () => {
-try { window.history.replaceState({ skyairView: activeAppView || 'SEARCH', step: currentWizardStep || 1 }, '', window.location.pathname); } catch (_) {}
-};
-if (!bk || !bk.flight) {
-cleanUrl();
-showToast('Resume link expire ho chuka hai ya booking nahi mili.', 'warning', 4500);
-return;
-}
-const st = String(bk.status || '').toUpperCase();
-if (st === 'CONFIRMED') {
-cleanUrl();
-renderETicket(bk);
-showToast(`PNR ${resumePnr} already confirmed hai!`, 'success', 4000);
-return;
-}
-if (st === 'CANCELLED') {
-cleanUrl();
-showToast(`PNR ${resumePnr} cancel ho chuka hai. Nayi flight search karein.`, 'error', 4500);
-return;
-}
-const nowMs = Date.now();
-const expiryMs = Number(bk.recoveryExpiresAtMs || 0) || (Number(bk.createdAtMs || 0) + 24 * 60 * 60 * 1000);
-const todayIso = typeof getFutureDateIso === 'function' ? getFutureDateIso(0) : '';
-if ((expiryMs > 0 && nowMs > expiryMs) || (bk.flight.date && todayIso && bk.flight.date < todayIso)) {
-cleanUrl();
-showToast('Yeh resume link 24 ghante baad expire ho chuka hai. Kripya fresh fare search karein.', 'warning', 5000);
-return;
-}
-const finalOff = Math.max(0, Math.min(1000, Number(bk.recoveryExtraDiscount ?? urlOff) || 0));
-window.recoveryExtraDiscountAmt = finalOff;
-selectedFlight = bk.flight;
-passengerDataList = (bk.passengers || []).map(p => ({
-name: p.name || 'Passenger',
-gender: p.gender || 'Male',
-dob: p.age || '',
-category: p.category || 'Adult'
-}));
-selectedSeats = (bk.passengers || [])
-.filter(p => p.seat && !String(p.seat).includes('INF') && !String(p.seat).includes('Auto'))
-.map(p => ({ code: p.seat, price: typeof getSeatPrice === 'function' ? getSeatPrice(p.seat) : 0 }));
-activePendingDraftRef = bk.pnr;
-appliedCouponCode = (bk.couponUsed && bk.couponUsed !== 'None') ? bk.couponUsed : adminSettings.promoCode;
-if (document.getElementById('coupon-input')) document.getElementById('coupon-input').value = appliedCouponCode || '';
-if (document.getElementById('contact-phone')) document.getElementById('contact-phone').value = bk.phone || '';
-if (document.getElementById('contact-email')) document.getElementById('contact-email').value = bk.email || '';
-document.getElementById('hero-search-section')?.classList.add('hidden');
-document.getElementById('results-view')?.classList.add('hidden');
-document.getElementById('ticket-view')?.classList.add('hidden');
-document.getElementById('homepage-genuine-sections')?.classList.add('hidden');
-document.getElementById('checkout-view')?.classList.remove('hidden');
-goToWizardStep(4);
-cleanUrl();
-showToast(finalOff > 0 ? `🎉 Welcome back! Extra ₹${finalOff} Special Discount apply ho gaya hai!` : `Welcome back! Apni booking (PNR: ${resumePnr}) complete karein.`, 'success', 5500);
-} catch (err) {
-console.warn('Resume link error:', err);
-}
-}
-document.addEventListener('DOMContentLoaded', () => {
-setTimeout(checkAndApplyMagicResumeLink, 450);
-});
-</script>
 </body>
 </html>`;
 }
@@ -12697,6 +12615,88 @@ firebaseDb.collection('skyair_live_presence').doc(sid).delete().catch(() => {});
 } catch (_) {}
 });
 })();
+</script>
+<script>
+window.recoveryExtraDiscountAmt = 0;
+async function checkAndApplyMagicResumeLink() {
+try {
+const params = new URLSearchParams(window.location.search);
+const resumePnr = String(params.get('resume') || '').trim().toUpperCase();
+if (!resumePnr) return;
+const urlOff = Math.max(0, Math.min(1000, parseInt(params.get('off') || '0', 10) || 0));
+let bk = null;
+if (firebaseDb) {
+try {
+const snap = await firebaseDb.collection('skyair_customer_bookings').doc(resumePnr).get();
+if (snap.exists) bk = snap.data();
+} catch (_) {}
+}
+if (!bk) {
+try {
+const allLocal = JSON.parse(localStorage.getItem('skyair_bookings') || '[]');
+bk = allLocal.find(x => String(x?.pnr || '').toUpperCase() === resumePnr) || null;
+} catch (_) {}
+}
+const cleanUrl = () => {
+try { window.history.replaceState({ skyairView: activeAppView || 'SEARCH', step: currentWizardStep || 1 }, '', window.location.pathname); } catch (_) {}
+};
+if (!bk || !bk.flight) {
+cleanUrl();
+showToast('Resume link expire ho chuka hai ya booking nahi mili.', 'warning', 4500);
+return;
+}
+const st = String(bk.status || '').toUpperCase();
+if (st === 'CONFIRMED') {
+cleanUrl();
+renderETicket(bk);
+showToast(`PNR ${resumePnr} already confirmed hai!`, 'success', 4000);
+return;
+}
+if (st === 'CANCELLED') {
+cleanUrl();
+showToast(`PNR ${resumePnr} cancel ho chuka hai. Nayi flight search karein.`, 'error', 4500);
+return;
+}
+const nowMs = Date.now();
+const expiryMs = Number(bk.recoveryExpiresAtMs || 0) || (Number(bk.createdAtMs || 0) + 24 * 60 * 60 * 1000);
+const todayIso = typeof getFutureDateIso === 'function' ? getFutureDateIso(0) : '';
+if ((expiryMs > 0 && nowMs > expiryMs) || (bk.flight.date && todayIso && bk.flight.date < todayIso)) {
+cleanUrl();
+showToast('Yeh resume link 24 ghante baad expire ho chuka hai. Kripya fresh fare search karein.', 'warning', 5000);
+return;
+}
+const finalOff = Math.max(0, Math.min(1000, Number(bk.recoveryExtraDiscount ?? urlOff) || 0));
+window.recoveryExtraDiscountAmt = finalOff;
+selectedFlight = bk.flight;
+passengerDataList = (bk.passengers || []).map(p => ({
+name: p.name || 'Passenger',
+gender: p.gender || 'Male',
+dob: p.age || '',
+category: p.category || 'Adult'
+}));
+selectedSeats = (bk.passengers || [])
+.filter(p => p.seat && !String(p.seat).includes('INF') && !String(p.seat).includes('Auto'))
+.map(p => ({ code: p.seat, price: typeof getSeatPrice === 'function' ? getSeatPrice(p.seat) : 0 }));
+activePendingDraftRef = bk.pnr;
+appliedCouponCode = (bk.couponUsed && bk.couponUsed !== 'None') ? bk.couponUsed : adminSettings.promoCode;
+if (document.getElementById('coupon-input')) document.getElementById('coupon-input').value = appliedCouponCode || '';
+if (document.getElementById('contact-phone')) document.getElementById('contact-phone').value = bk.phone || '';
+if (document.getElementById('contact-email')) document.getElementById('contact-email').value = bk.email || '';
+document.getElementById('hero-search-section')?.classList.add('hidden');
+document.getElementById('results-view')?.classList.add('hidden');
+document.getElementById('ticket-view')?.classList.add('hidden');
+document.getElementById('homepage-genuine-sections')?.classList.add('hidden');
+document.getElementById('checkout-view')?.classList.remove('hidden');
+goToWizardStep(4);
+cleanUrl();
+showToast(finalOff > 0 ? `🎉 Welcome back! Extra ₹${finalOff} Special Discount apply ho gaya hai!` : `Welcome back! Apni booking (PNR: ${resumePnr}) complete karein.`, 'success', 5500);
+} catch (err) {
+console.warn('Resume link error:', err);
+}
+}
+document.addEventListener('DOMContentLoaded', () => {
+setTimeout(checkAndApplyMagicResumeLink, 450);
+});
 </script>
 </body>
 </html>
