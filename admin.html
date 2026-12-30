@@ -1059,9 +1059,21 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 <div class="bp-left">
 <div class="bp-hdr">
 <div class="bp-title">Web Boarding Pass</div>
-<div class="akasa-logo">
-<div class="akasa-word"><span style="color:#ea580c">&#9650;</span> Akasa Air</div>
-<div class="akasa-sub">IT'S YOUR SKY</div>
+<div class="akasa-logo" style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+<svg viewBox="0 0 48 48" width="34" height="34" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0">
+<defs>
+<linearGradient id="akasaGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+<stop offset="0%" stop-color="#FF6600"/>
+<stop offset="100%" stop-color="#5B21B6"/>
+</linearGradient>
+</defs>
+<path d="M8 40 L24 6 L40 40 L31.5 40 L24 23.5 L16.5 40 Z" fill="url(#akasaGrad)"/>
+<path d="M19 34 L29 28 L31 33 L17 38 Z" fill="#FF6600"/>
+</svg>
+<div style="text-align:left;line-height:1.05">
+<div class="akasa-word" style="font-size:19px;font-weight:900;color:#5b21b6;letter-spacing:-.02em">Akasa Air</div>
+<div class="akasa-sub" style="font-size:8px;font-weight:800;color:#ea580c;letter-spacing:.14em;margin-top:2px">IT'S YOUR SKY</div>
+</div>
 </div>
 </div>
 <div class="bp-body">
@@ -1528,6 +1540,7 @@ openAdminTicketPreviewModal(htmlDoc, `Pending Payment Ticket • PNR ${safePnr}`
 showToast(`Pending Payment Ticket generated for PNR ${safePnr}!`, 'success');
 }
 async function loadAdminAllBookings() {
+purgeExpiredPendingBookingsOlderThan3Days();
 const container = document.getElementById('admin-all-bookings-list');
 if (!container || !isAdminAuthenticated()) return;
 container.innerHTML = `<p class="text-slate-500">Loading customer bookings...</p>`;
@@ -1593,19 +1606,58 @@ const digits = String(rawPhone || '').replace(/\D/g, '');
 let waPhone = digits.length === 10 ? '91' + digits : digits;
 const safeName = (passengerName || 'Traveller').trim();
 const safeRoute = (route || 'your flight').trim();
+const cleanPnr = String(pnr || '').trim().toUpperCase();
+const rawOff = prompt(`Extra recovery discount (₹) likhein PNR ${cleanPnr} ke liye (0 se 1000):`, '200');
+if (rawOff === null) return;
+const extraOff = Math.max(0, Math.min(1000, parseInt(rawOff, 10) || 0));
+const expiresAtMs = Date.now() + (24 * 60 * 60 * 1000);
+if (firebaseDb && cleanPnr) {
+firebaseDb.collection('skyair_customer_bookings').doc(cleanPnr).set({
+recoveryExtraDiscount: extraOff,
+recoveryExpiresAtMs: expiresAtMs
+}, { merge: true }).catch(() => {});
+}
+const resumeLink = `https://flyskyair.shop/?resume=${encodeURIComponent(cleanPnr)}${extraOff > 0 ? '&off=' + extraOff : ''}`;
 const msg = [
-`Hi ${safeName} 👋,`,
-`Aapki SkyAir India flight booking (${safeRoute}${travelDate ? ', Date: ' + travelDate : ''}) abhi *PENDING* hai (Ref PNR: *${pnr}*).`,
-`Aapki seat hold par hai — agle 15 minutes me booking complete karne par aapko *Extra ₹200 OFF* + *Zero UPI Fee* milega! ✈️`,
-`Complete Booking Now: https://flyskyair.shop`,
-`Kisi bhi help ke liye yahin reply karein.`
+`Hey ${safeName}! Left something behind? 🧳✈️`,
+``,
+`Your *${safeRoute}*${travelDate ? ' (' + travelDate + ')' : ''} flight is waiting!`,
+extraOff > 0
+? `Head back to SkyAir India & unlock *Extra ₹${extraOff} OFF* (Auto-Applied) + *₹0 UPI Convenience Fee*!`
+: `Complete your pending booking with *₹0 UPI Convenience Fee* before seats fill up!`,
+``,
+`🎫 Ref PNR: *${cleanPnr}*`,
+`👉 *Resume & Pay Directly:* ${resumeLink}`,
+`⏳ _Link valid for 24 hours only._`
 ].join('\n');
 if (!waPhone) {
 if (navigator.clipboard?.writeText) navigator.clipboard.writeText(msg).catch(() => {});
-showToast('Mobile missing — Recovery message copied to clipboard!', 'warning', 4500);
+showToast('Mobile missing — Recovery message & Resume Link copied!', 'warning', 4500);
 return;
 }
 window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+}
+async function purgeExpiredPendingBookingsOlderThan3Days() {
+if (!firebaseDb || !isAdminAuthenticated()) return;
+const cutoffMs = Date.now() - (3 * 24 * 60 * 60 * 1000);
+try {
+const snap = await firebaseDb.collection('skyair_customer_bookings')
+.where('status', '==', 'PENDING_PAYMENT')
+.limit(100)
+.get();
+if (snap.empty) return;
+const batch = firebaseDb.batch();
+let delCount = 0;
+snap.forEach(doc => {
+const d = doc.data() || {};
+const ts = Number(d.createdAtMs || 0);
+if (ts > 0 && ts < cutoffMs) {
+batch.delete(doc.ref);
+delCount++;
+}
+});
+if (delCount > 0) await batch.commit();
+} catch (_) {}
 }
 function getLocalWalletStore() { try { return JSON.parse(localStorage.getItem('skyair_wallet_balances') || '{}'); } catch (_) { return {}; } }
 function setLocalWalletBalance(uid, balance) { try { const s = getLocalWalletStore(); s[uid] = Math.max(0, Math.round(Number(balance) || 0)); localStorage.setItem('skyair_wallet_balances', JSON.stringify(s)); } catch (_) {} }
