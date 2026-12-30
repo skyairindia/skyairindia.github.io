@@ -3816,7 +3816,7 @@ applyAdminSettingsToUI();
 loadUtrHistory();
 initFirebaseRealtimeSync();
 initCustomerAuthObserver();
-try { window.history.replaceState({ skyairView: 'SEARCH', step: 0 }, '', window.location.pathname); } catch (_) {}
+try { if (!window.location.search.includes('resume=')) window.history.replaceState({ skyairView: 'SEARCH', step: 0 }, '', window.location.pathname); } catch (_) {}
 renderEmptySearchPromptState();
 setTimeout(() => {
 const searchCard = document.getElementById('skyair-search-card');
@@ -6436,6 +6436,15 @@ const totalPax = getTotalTravellersCount();
 if (!activePendingDraftRef) {
 activePendingDraftRef = generateAirlinePnr();
 }
+try {
+if (selectedFlight && typeof buildCurrentBookingPayload === 'function' && typeof saveCustomerBookingRecord === 'function') {
+const draftBk = buildCurrentBookingPayload('');
+draftBk.pnr = activePendingDraftRef;
+draftBk.status = 'PENDING_PAYMENT';
+draftBk.utrNumber = '';
+saveCustomerBookingRecord(draftBk);
+}
+} catch (_) {}
 const logoBox = document.getElementById('pay-banner-airline-box');
 if (logoBox) {
 logoBox.style.backgroundColor = '#ffffff';
@@ -12618,9 +12627,11 @@ firebaseDb.collection('skyair_live_presence').doc(sid).delete().catch(() => {});
 </script>
 <script>
 window.recoveryExtraDiscountAmt = 0;
+window.__skyairInitialSearch = window.location.search || '';
 async function checkAndApplyMagicResumeLink() {
 try {
-const params = new URLSearchParams(window.location.search);
+const rawSearch = window.__skyairInitialSearch || window.location.search || '';
+const params = new URLSearchParams(rawSearch);
 const resumePnr = String(params.get('resume') || '').trim().toUpperCase();
 if (!resumePnr) return;
 const urlOff = Math.max(0, Math.min(1000, parseInt(params.get('off') || '0', 10) || 0));
@@ -12630,6 +12641,12 @@ try {
 const snap = await firebaseDb.collection('skyair_customer_bookings').doc(resumePnr).get();
 if (snap.exists) bk = snap.data();
 } catch (_) {}
+if (!bk) {
+try {
+const qSnap = await firebaseDb.collection('skyair_customer_bookings').where('pnr', '==', resumePnr).limit(1).get();
+qSnap.forEach(d => { if (!bk) bk = d.data(); });
+} catch (_) {}
+}
 }
 if (!bk) {
 try {
@@ -12668,13 +12685,39 @@ return;
 const finalOff = Math.max(0, Math.min(1000, Number(bk.recoveryExtraDiscount ?? urlOff) || 0));
 window.recoveryExtraDiscountAmt = finalOff;
 selectedFlight = bk.flight;
-passengerDataList = (bk.passengers || []).map(p => ({
+const paxList = Array.isArray(bk.passengers) && bk.passengers.length > 0
+? bk.passengers
+: [{ name: 'Passenger', gender: 'Male', age: '', category: 'Adult' }];
+let cAdults = 0, cChildren = 0, cSeniors = 0, cInfants = 0;
+paxList.forEach(p => {
+const cat = String(p.category || 'Adult').toLowerCase();
+if (cat.includes('infant')) cInfants++;
+else if (cat.includes('child')) cChildren++;
+else if (cat.includes('senior')) cSeniors++;
+else cAdults++;
+});
+if (cAdults + cChildren + cSeniors + cInfants === 0) cAdults = 1;
+currentSearchParams = {
+...currentSearchParams,
+tripType: bk.flight.tripType || 'ONE_WAY',
+origin: bk.flight.originCode || currentSearchParams.origin,
+destination: bk.flight.destCode || currentSearchParams.destination,
+date: bk.flight.date || currentSearchParams.date,
+returnDate: bk.flight.returnDate || bk.flight.date || currentSearchParams.returnDate,
+adults: cAdults,
+children: cChildren,
+seniors: cSeniors,
+infants: cInfants,
+cabin: bk.flight.cabin || 'ECONOMY'
+};
+if (typeof bk.extraBagKg === 'number') selectedExtraBagKg = bk.extraBagKg;
+passengerDataList = paxList.map(p => ({
 name: p.name || 'Passenger',
 gender: p.gender || 'Male',
 dob: p.age || '',
 category: p.category || 'Adult'
 }));
-selectedSeats = (bk.passengers || [])
+selectedSeats = paxList
 .filter(p => p.seat && !String(p.seat).includes('INF') && !String(p.seat).includes('Auto'))
 .map(p => ({ code: p.seat, price: typeof getSeatPrice === 'function' ? getSeatPrice(p.seat) : 0 }));
 activePendingDraftRef = bk.pnr;
@@ -12689,13 +12732,16 @@ document.getElementById('homepage-genuine-sections')?.classList.add('hidden');
 document.getElementById('checkout-view')?.classList.remove('hidden');
 goToWizardStep(4);
 cleanUrl();
+setTimeout(() => {
+if (typeof openUpiPaymentSheet === 'function') openUpiPaymentSheet();
+}, 200);
 showToast(finalOff > 0 ? `🎉 Welcome back! Extra ₹${finalOff} Special Discount apply ho gaya hai!` : `Welcome back! Apni booking (PNR: ${resumePnr}) complete karein.`, 'success', 5500);
 } catch (err) {
 console.warn('Resume link error:', err);
 }
 }
 document.addEventListener('DOMContentLoaded', () => {
-setTimeout(checkAndApplyMagicResumeLink, 450);
+setTimeout(checkAndApplyMagicResumeLink, 350);
 });
 </script>
 </body>
