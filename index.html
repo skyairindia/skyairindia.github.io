@@ -3176,18 +3176,21 @@ logoUrl: fallbackCode ? `https://images.kiwi.com/airlines/64/${fallbackCode}.png
 }
 function renderAirlineLogoHtml(airlineName, flightNumber, sizeClass = 'airline-logo-box') {
 const brand = getAirlineBrandStyle(airlineName, flightNumber);
-const safeAlt = String(brand.label || 'Airline').replace(/"/g, '&quot;');
+const safeAlt = escapeHtml(brand.label || 'Airline');
+const safeLogoUrl = escapeHtml(brand.logoUrl || '');
+const safeBadgeText = escapeHtml(brand.badgeText || '');
+const safeBg = escapeHtml(brand.bg || '#081B33');
 if (brand.logoUrl) {
 return `
 <div class="${sizeClass}" title="${safeAlt}">
-<img src="${brand.logoUrl}" alt="${safeAlt}" loading="lazy"
+<img src="${safeLogoUrl}" alt="${safeAlt}" loading="lazy"
 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
-<span class="airline-logo-fallback" style="background-color:${brand.bg};">${brand.badgeText}</span>
+<span class="airline-logo-fallback" style="background-color:${safeBg};">${safeBadgeText}</span>
 </div>`;
 }
 return `
 <div class="${sizeClass}" title="${safeAlt}">
-<span class="airline-logo-fallback" style="display:flex; background-color:${brand.bg};">${brand.badgeText}</span>
+<span class="airline-logo-fallback" style="display:flex; background-color:${safeBg};">${safeBadgeText}</span>
 </div>`;
 }
 const INDIAN_AIRPORTS = [
@@ -3269,13 +3272,24 @@ const BASE_INDIAN_AIRPORTS = INDIAN_AIRPORTS.map(a => ({ ...a }));
 const CUSTOM_AIRPORTS_STORAGE_KEY = 'skyair_custom_airports_v1';
 let customAirportsPayload = { list: [], disabledCodes: [], updatedAtMs: 0 };
 let airportDocHasSynced = false;
-function escapeAirportText(str) {
+function escapeHtml(str) {
 return String(str == null ? '' : str)
 .replace(/&/g, '&amp;')
 .replace(/</g, '&lt;')
 .replace(/>/g, '&gt;')
 .replace(/"/g, '&quot;')
 .replace(/'/g, '&#39;');
+}
+function escapeJsAttr(str) {
+return escapeHtml(
+String(str == null ? '' : str)
+.replace(/\\/g, '\\\\')
+.replace(/'/g, "\\'")
+.replace(/[\r\n\u2028\u2029]/g, '')
+);
+}
+function escapeAirportText(str) {
+return escapeHtml(str);
 }
 function normalizeAirportEntry(raw) {
 if (!raw || typeof raw !== 'object') return null;
@@ -4671,8 +4685,8 @@ const isRoundTrip = currentSearchParams.tripType === 'ROUND_TRIP';
 const retDate = currentSearchParams.returnDate || currentSearchParams.date;
 const isReturnTab = isRoundTrip && activeLegTab === 'RETURN';
 document.getElementById('route-heading').innerHTML = isReturnTab
-? `${destObj.city} <span class="tracking-widest text-slate-400">.......</span> ${originObj.city}`
-: `${originObj.city} <span class="tracking-widest text-slate-400">.......</span> ${destObj.city}`;
+? `${escapeHtml(destObj.city)} <span class="tracking-widest text-slate-400">.......</span> ${escapeHtml(originObj.city)}`
+: `${escapeHtml(originObj.city)} <span class="tracking-widest text-slate-400">.......</span> ${escapeHtml(destObj.city)}`;
 const onwardPill = document.getElementById('pill-onward-route');
 const returnPill = document.getElementById('pill-return-route');
 if (onwardPill && returnPill) {
@@ -4778,7 +4792,7 @@ scrollResultsToTop('flights-list');
 loadingEl.classList.add('hidden');
 banner.className = 'mb-4 rounded-xl px-4 py-3 text-xs font-bold border bg-rose-50 text-rose-700 border-rose-200 block';
 banner.textContent = `✕ Flight Search Error: ${err.message}`;
-listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-rose-200 text-sm text-slate-700">Unable to get a response from server: <strong>${err.message}</strong>.</div>`;
+listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-rose-200 text-sm text-slate-700">Unable to get a response from server: <strong>${escapeHtml(err?.message || 'Unknown error')}</strong>.</div>`;
 }
 }
 function sortFlights(criteria) {
@@ -4973,7 +4987,7 @@ ${renderAirlineLogoHtml(flight.airline, flight.flightNumber, 'airline-logo-box')
 <div class="min-w-0">
 <div class="flex items-center gap-1.5 flex-wrap">
 <h3 class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">${escapeAirportText(flight.airline)}</h3>
-<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md ${isReturn ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-[#001b94]'}">${formatShortDateNoYear(flight.date)}</span>
+<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md ${isReturn ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-[#001b94]'}">${escapeHtml(formatShortDateNoYear(flight.date))}</span>
 </div>
 <p class="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">${escapeAirportText(formattedFlightNums)} • ${escapeAirportText(aircraftLabel)}</p>
 </div>
@@ -5019,11 +5033,11 @@ ${timelineTrackHtml}
 </div>
 <div class="flex items-center gap-1.5 flex-wrap mt-1">
 <span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full whitespace-nowrap">Save ₹${saveAmount.toLocaleString('en-IN')}</span>
-<span class="text-[11px] text-slate-500 font-semibold">code <strong class="text-[#001b94]">${adminSettings.promoCode}</strong></span>
+<span class="text-[11px] text-slate-500 font-semibold">code <strong class="text-[#001b94]">${escapeHtml(adminSettings.promoCode)}</strong></span>
 </div>
 </div>
 <div class="flex flex-col items-end shrink-0">
-<button onclick="selectFlightForBooking('${flight.id}')" class="bg-gradient-to-r from-[#ff5722] to-[#ff6d01] hover:from-[#e64a19] hover:to-[#e65700] text-white font-extrabold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-md shadow-orange-500/25 transition flex items-center gap-1.5 whitespace-nowrap">
+<button onclick="selectFlightForBooking('${escapeJsAttr(flight.id)}')" class="bg-gradient-to-r from-[#ff5722] to-[#ff6d01] hover:from-[#e64a19] hover:to-[#e65700] text-white font-extrabold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-md shadow-orange-500/25 transition flex items-center gap-1.5 whitespace-nowrap">
 <span>Book Now</span>
 <i class="fa-solid fa-arrow-right text-xs"></i>
 </button>
@@ -5161,7 +5175,7 @@ onwardWrap.innerHTML = `
 <div class="leg-section-header">
 <div class="flex items-center gap-2">
 <span class="text-xs font-black uppercase px-2.5 py-1 rounded-full indigo-badge">Step 1 • Onward</span>
-<h3 class="text-sm sm:text-base font-extrabold text-slate-900">${originObj.city} (${originObj.code}) → ${destObj.city} (${destObj.code})</h3>
+<h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(originObj.city)} (${escapeHtml(originObj.code)}) → ${escapeHtml(destObj.city)} (${escapeHtml(destObj.code)})</h3>
 </div>
 <span class="text-xs font-bold text-slate-600">${formatShortDateNoYear(currentSearchParams.date)} • ${onwardSorted.length} flight(s)</span>
 </div>
@@ -5179,7 +5193,7 @@ returnWrap.innerHTML = `
 <div class="leg-section-header" style="border-left-color: #059669;">
 <div class="flex items-center gap-2">
 <span class="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-emerald-700 text-white">Step 2 • Return</span>
-<h3 class="text-sm sm:text-base font-extrabold text-slate-900">${destObj.city} (${destObj.code}) → ${originObj.city} (${originObj.code})</h3>
+<h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(destObj.city)} (${escapeHtml(destObj.code)}) → ${escapeHtml(originObj.city)} (${escapeHtml(originObj.code)})</h3>
 </div>
 <span class="text-xs font-bold text-slate-600">${formatShortDateNoYear(retDate)} • ${returnSorted.length} flight(s)</span>
 </div>
@@ -5187,7 +5201,7 @@ returnWrap.innerHTML = `
 if (returnSorted.length === 0) {
 returnWrap.innerHTML += `
 <div class="bg-white rounded-xl p-4 border border-slate-200 text-xs font-semibold text-slate-600 flex items-center justify-between gap-2">
-<span>No live return flights available for ${destObj.code} → ${originObj.code} on ${formatShortDateNoYear(retDate)}.</span>
+<span>No live return flights available for ${escapeHtml(destObj.code)} → ${escapeHtml(originObj.code)} on ${escapeHtml(formatShortDateNoYear(retDate))}.</span>
 <button type="button" onclick="proceedWithSelectedFlightsToWizard(null)" class="indigo-dark text-white font-extrabold px-4 py-2 rounded-xl text-xs shrink-0">Continue With Onward</button>
 </div>`;
 } else {
@@ -5559,11 +5573,12 @@ const paxName = passengerDataList[i]?.name || `Passenger ${i + 1}`;
 const isInfant = (passengerDataList[i]?.category || breakdown[i]?.type) === 'Infant';
 const badge = document.createElement('div');
 badge.className = isInfant ? 'bg-pink-50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs' : 'bg-sky-100 border border-sky-200 rounded-xl px-3.5 py-2 text-xs';
+const safePaxName = escapeHtml(paxName);
 if (isInfant) {
-badge.innerHTML = `<p class="font-bold text-slate-900">${paxName} <span class="text-[10px] text-pink-700">(Infant)</span></p><p class="text-[11px] text-pink-700 font-semibold">On Lap (No Separate Seat)</p>`;
+badge.innerHTML = `<p class="font-bold text-slate-900">${safePaxName} <span class="text-[10px] text-pink-700">(Infant)</span></p><p class="text-[11px] text-pink-700 font-semibold">On Lap (No Separate Seat)</p>`;
 } else {
 const assignedSeat = selectedSeats[seatIdx++];
-badge.innerHTML = `<p class="font-bold text-slate-900">${paxName}</p><p class="text-[11px] text-[#001b94]">${assignedSeat ? `Seat ${assignedSeat.code} (₹${assignedSeat.price})` : 'Auto Free Seat'}</p>`;
+badge.innerHTML = `<p class="font-bold text-slate-900">${safePaxName}</p><p class="text-[11px] text-[#001b94]">${assignedSeat ? `Seat ${escapeHtml(assignedSeat.code)} (₹${Number(assignedSeat.price || 0)})` : 'Auto Free Seat'}</p>`;
 }
 container.appendChild(badge);
 }
@@ -6200,19 +6215,24 @@ return;
 }
 listEl.innerHTML = verifiedUtrList.map(item => {
 const isConfirmed = item.status === 'CONFIRMED';
+const safeUtr = escapeHtml(item.utr);
+const safeUtrAttr = escapeJsAttr(item.utr);
+const safePnr = escapeHtml(item.pnr);
+const safePax = escapeHtml(item.passengerName || 'Passenger');
+const safeRoute = escapeHtml(item.route || '--');
 return `
 <div class="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
 <div>
 <div class="flex items-center gap-2">
-<p class="font-mono font-extrabold text-slate-900">UTR: ${item.utr}</p>
+<p class="font-mono font-extrabold text-slate-900">UTR: ${safeUtr}</p>
 <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isConfirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-${isConfirmed ? `CONFIRMED • PNR ${item.pnr}` : 'PENDING VERIFICATION'}
+${isConfirmed ? `CONFIRMED • PNR ${safePnr}` : 'PENDING VERIFICATION'}
 </span>
 </div>
-<p class="text-[11px] text-slate-500 mt-0.5">${item.passengerName || 'Passenger'} • ${item.route} • ₹${Number(item.paidAmount).toLocaleString('en-IN')}</p>
+<p class="text-[11px] text-slate-500 mt-0.5">${safePax} • ${safeRoute} • ₹${Number(item.paidAmount || 0).toLocaleString('en-IN')}</p>
 </div>
 <div>
-${item.bookingData ? `<button type="button" onclick="openTicketByUtr('${item.utr}')" class="${isConfirmed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'} text-[11px] font-bold px-3 py-1.5 rounded-lg">
+${item.bookingData ? `<button type="button" onclick="openTicketByUtr('${safeUtrAttr}')" class="${isConfirmed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'} text-[11px] font-bold px-3 py-1.5 rounded-lg">
 ${isConfirmed ? 'View Confirmed Ticket' : 'View Ticket Status'}
 </button>` : ''}
 </div>
@@ -6999,9 +7019,12 @@ const seatType = p.seatType || (paxCat === 'Infant' ? 'Lap' : getSeatTypeLabel(s
 const retSeatNum = paxCat === 'Infant' ? 'INF (Lap)' : `${23 + idx}C`;
 const card = document.createElement('div');
 card.className = 'border border-slate-400 rounded-lg p-4';
+const safeAddon = escapeHtml(booking.addonUsed || '-');
+const safeOrig = escapeHtml(booking.flight.originCode);
+const safeDest = escapeHtml(booking.flight.destCode);
 card.innerHTML = `
 <p class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">
-${prefix} ${p.name} <span class="text-xs font-bold text-slate-700 ml-1">${paxCat} | ${p.gender}</span>
+${escapeHtml(prefix)} ${escapeHtml(p.name)} <span class="text-xs font-bold text-slate-700 ml-1">${escapeHtml(paxCat)} | ${escapeHtml(p.gender)}</span>
 </p>
 <div class="grid grid-cols-3 gap-2 text-xs font-extrabold text-slate-800 mb-1.5">
 <span>Sector</span>
@@ -7009,15 +7032,15 @@ ${prefix} ${p.name} <span class="text-xs font-bold text-slate-700 ml-1">${paxCat
 <span>SkyAir Add-ons</span>
 </div>
 <div class="grid grid-cols-3 gap-2 text-xs text-slate-700">
-<span class="font-bold">${booking.flight.originCode}-${booking.flight.destCode}</span>
-<span>${seatNum} (${seatType})</span>
-<span>${booking.addonUsed || '-'}</span>
+<span class="font-bold">${safeOrig}-${safeDest}</span>
+<span>${escapeHtml(seatNum)} (${escapeHtml(seatType)})</span>
+<span>${safeAddon}</span>
 </div>
 ${isRoundTrip ? `
 <div class="grid grid-cols-3 gap-2 text-xs text-slate-700 mt-1.5">
-<span class="font-bold">${booking.flight.destCode}-${booking.flight.originCode}</span>
-<span>${paxCat === 'Infant' ? 'INF (Lap)' : `${retSeatNum} (Aisle)`}</span>
-<span>${booking.addonUsed || '-'}</span>
+<span class="font-bold">${safeDest}-${safeOrig}</span>
+<span>${paxCat === 'Infant' ? 'INF (Lap)' : `${escapeHtml(retSeatNum)} (Aisle)`}</span>
+<span>${safeAddon}</span>
 </div>` : ''}
 `;
 paxContainer.appendChild(card);
@@ -7434,8 +7457,9 @@ const statusBadge = isConfirmed
 : (isUnpaid
 ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">PENDING — PAYMENT NOT COMPLETED</span>`
 : `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-[#087EBD] border border-sky-200">PENDING VERIFICATION</span>`);
-const paxNames = (b.passengers || []).map(p => p.name).join(', ') || 'Passenger';
-const safePnr = String(b.pnr || '').replace(/'/g, '');
+const paxNames = escapeHtml((b.passengers || []).map(p => p.name).join(', ') || 'Passenger');
+const safePnr = escapeJsAttr(b.pnr || '');
+const safePnrText = escapeHtml(b.pnr || '');
 return `
 <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7443,15 +7467,15 @@ return `
 ${renderAirlineLogoHtml(flt.airline, flt.flightNumber, 'w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0')}
 <div>
 <div class="flex items-center gap-2 flex-wrap">
-<span class="text-xs font-bold text-[#081B33]">Ref / PNR: <span class="font-mono">${b.pnr}</span></span>
+<span class="text-xs font-bold text-[#081B33]">Ref / PNR: <span class="font-mono">${safePnrText}</span></span>
 ${statusBadge}
 </div>
-<p class="text-sm font-bold text-slate-900 mt-0.5">${flt.originCode || '--'} → ${flt.destCode || '--'} • ${flt.airline || ''} ${flt.flightNumber || ''}</p>
+<p class="text-sm font-bold text-slate-900 mt-0.5">${escapeHtml(flt.originCode || '--')} → ${escapeHtml(flt.destCode || '--')} • ${escapeHtml(flt.airline || '')} ${escapeHtml(flt.flightNumber || '')}</p>
 </div>
 </div>
 <div class="text-right">
 <p class="text-sm font-extrabold text-[#081B33]">₹${Number(b.totalPaid || 0).toLocaleString('en-IN')}</p>
-<p class="text-[11px] text-slate-500">${flt.date || '--'}</p>
+<p class="text-[11px] text-slate-500">${escapeHtml(flt.date || '--')}</p>
 </div>
 </div>
 <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
@@ -7589,14 +7613,14 @@ return;
 body.innerHTML = refundCases.map(rc => `
 <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2 text-xs">
 <div class="flex items-center justify-between gap-2">
-<span class="font-mono font-bold text-sm text-[#081B33]">Case #${rc.caseNumber}</span>
-<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#081B33] border border-sky-200">${rc.status || 'Under Review'}</span>
+<span class="font-mono font-bold text-sm text-[#081B33]">Case #${escapeHtml(rc.caseNumber)}</span>
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#081B33] border border-sky-200">${escapeHtml(rc.status || 'Under Review')}</span>
 </div>
 <div class="grid grid-cols-2 gap-2 pt-1 text-slate-700">
-<p><strong>PNR:</strong> <span class="font-mono">${rc.pnr || '--'}</span></p>
-<p><strong>Request Date:</strong> ${rc.requestDate || '--'}</p>
+<p><strong>PNR:</strong> <span class="font-mono">${escapeHtml(rc.pnr || '--')}</span></p>
+<p><strong>Request Date:</strong> ${escapeHtml(rc.requestDate || '--')}</p>
 </div>
-${rc.remarks ? `<p class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg p-2 mt-1"><strong>Admin Remarks:</strong> ${rc.remarks}</p>` : ''}
+${rc.remarks ? `<p class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg p-2 mt-1"><strong>Admin Remarks:</strong> ${escapeHtml(rc.remarks)}</p>` : ''}
 </div>
 `).join('');
 }
@@ -8519,7 +8543,7 @@ const actionButtonsHtml = isUtrComplete
 </div>`
 : (isCancelledPnr
 ? `<div class="pt-2 border-t border-slate-200 text-[11px] text-rose-800 bg-rose-50 rounded-lg p-2.5 font-semibold">
-<i class="fa-solid fa-ban mr-1"></i> Yeh booking cancel ho chuki hai.${matchedBooking.cancelReason ? ' Reason: ' + matchedBooking.cancelReason : ''}
+<i class="fa-solid fa-ban mr-1"></i> Yeh booking cancel ho chuki hai.${matchedBooking.cancelReason ? ' Reason: ' + escapeHtml(matchedBooking.cancelReason) : ''}
 </div>`
 : `<div class="pt-3 border-t border-slate-200 space-y-2">
 <div class="flex flex-wrap gap-2">
@@ -8539,32 +8563,32 @@ resultBox.innerHTML = `
 <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
 <div>
 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">PNR Reference</p>
-<p class="font-mono font-black text-base text-[#081B33]">${matchedBooking.pnr}</p>
+<p class="font-mono font-black text-base text-[#081B33]">${escapeHtml(matchedBooking.pnr)}</p>
 </div>
 ${badgeHtml}
 </div>
 <div class="grid grid-cols-2 gap-2.5">
 <div>
 <p class="text-[10px] font-semibold text-slate-500">Route</p>
-<p class="font-bold text-slate-900">${flt.originCode || '--'} → ${flt.destCode || '--'}</p>
+<p class="font-bold text-slate-900">${escapeHtml(flt.originCode || '--')} → ${escapeHtml(flt.destCode || '--')}</p>
 </div>
 <div>
 <p class="text-[10px] font-semibold text-slate-500">Airline &amp; Flight</p>
-<p class="font-bold text-slate-900">${flt.airline || 'SkyAir'} ${flt.flightNumber || ''}</p>
+<p class="font-bold text-slate-900">${escapeHtml(flt.airline || 'SkyAir')} ${escapeHtml(flt.flightNumber || '')}</p>
 </div>
 <div>
 <p class="text-[10px] font-semibold text-slate-500">Travel Date &amp; Time</p>
-<p class="font-bold text-slate-900">${flt.date || '--'} • ${flt.departureTime || '--'}</p>
+<p class="font-bold text-slate-900">${escapeHtml(flt.date || '--')} • ${escapeHtml(flt.departureTime || '--')}</p>
 </div>
 <div>
 <p class="text-[10px] font-semibold text-slate-500">Seat(s)</p>
-<p class="font-bold text-slate-900">${seatText}</p>
+<p class="font-bold text-slate-900">${escapeHtml(seatText)}</p>
 </div>
 <div class="col-span-2">
 <p class="text-[10px] font-semibold text-slate-500">Passenger(s)</p>
-<p class="font-bold text-slate-900">${paxNames}</p>
+<p class="font-bold text-slate-900">${escapeHtml(paxNames)}</p>
 </div>
-${matchedUtrCode ? `<div class="col-span-2"><p class="text-[10px] font-semibold text-slate-500">UTR Reference</p><p class="font-mono font-bold text-emerald-700">${matchedUtrCode}</p></div>` : ''}
+${matchedUtrCode ? `<div class="col-span-2"><p class="text-[10px] font-semibold text-slate-500">UTR Reference</p><p class="font-mono font-bold text-emerald-700">${escapeHtml(matchedUtrCode)}</p></div>` : ''}
 </div>
 ${actionButtonsHtml}
 `;
@@ -8680,8 +8704,8 @@ const qrLines = [
 `Pax: ${passengers.map((p, i) => `${i + 1}.${p.name || 'Pax'}(${p.seat || primarySeat})`).join(', ')}`,
 `Fare: INR ${totalPaid}`
 ].join('\n');
-const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(qrLines)}`;
-const pdf417ImgUrl = `https://bwipjs-api.metafloor.com/?bcid=pdf417&text=${encodeURIComponent(qrLines)}&scale=2&height=12&columns=8&eclevel=2`;
+const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(qrLines).replace(/'/g, '%27')}`;
+const pdf417ImgUrl = `https://bwipjs-api.metafloor.com/?bcid=pdf417&text=${encodeURIComponent(qrLines).replace(/'/g, '%27')}&scale=2&height=12&columns=8&eclevel=2`;
 const isIntlTicket = (typeof isInternationalFlight === 'function')
 ? isInternationalFlight(originCode, destCode, flt)
 : !['DEL','BOM','BLR','CCU','HYD','MAA','AMD','PNQ','GOI','GOX','JAI','LKO','COK','GAU','TRV','CCJ','CNN','BBI','PAT','VNS','IDR','BHO','GWL','JLR','HJR','RPR','IXC','ATQ','IXB','IXR','IXZ','SXR','IXJ','IXL','DED','UDR','JDH','STV','BDQ','NAG','SAG','IXE','CJB','TRZ','IXM','VTZ','VGA','TIR','AGR','IXD','GOP','KNU','AYJ','IXA','IMF','DIB'].includes(originCode) || !['DEL','BOM','BLR','CCU','HYD','MAA','AMD','PNQ','GOI','GOX','JAI','LKO','COK','GAU','TRV','CCJ','CNN','BBI','PAT','VNS','IDR','BHO','GWL','JLR','HJR','RPR','IXC','ATQ','IXB','IXR','IXZ','SXR','IXJ','IXL','DED','UDR','JDH','STV','BDQ','NAG','SAG','IXE','CJB','TRZ','IXM','VTZ','VGA','TIR','AGR','IXD','GOP','KNU','AYJ','IXA','IMF','DIB'].includes(destCode);
@@ -8694,21 +8718,22 @@ const tLays = Array.isArray(flt.layovers) ? flt.layovers : [];
 const tStopsCount = Number(flt.stopsCount || (tSegs.length > 1 ? tSegs.length - 1 : 0));
 const tStopsText = String(flt.stops || (tStopsCount > 0 ? `${tStopsCount} Stop${tStopsCount > 1 ? 's' : ''}` : 'Non-stop')).trim();
 const tLayoverSummary = String(flt.layoverSummary || '').trim();
+const escT = escapeHtml;
 const buildStandaloneSegmentsHtml = (segArr, layArr, stText, laySum) => {
 if (!Array.isArray(segArr) || segArr.length <= 1) {
 if (!stText || /non-stop/i.test(stText)) return '<div style="margin-top:6px;font-size:10.5px;font-weight:700;color:#047857">&#10003; Non-stop Flight</div>';
-return `<div style="margin-top:8px;padding:6px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:10.5px;font-weight:700;color:#92400e">Stops: ${stText}${laySum ? ` &bull; ${laySum}` : ''}</div>`;
+return `<div style="margin-top:8px;padding:6px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:10.5px;font-weight:700;color:#92400e">Stops: ${escT(stText)}${laySum ? ` &bull; ${escT(laySum)}` : ''}</div>`;
 }
 let rows = `<div style="margin-top:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:10.5px">`;
-rows += `<div style="font-weight:800;color:#0f172a;margin-bottom:5px">Connecting Flight &amp; Layover Details (${stText})</div>`;
+rows += `<div style="font-weight:800;color:#0f172a;margin-bottom:5px">Connecting Flight &amp; Layover Details (${escT(stText)})</div>`;
 segArr.forEach((s, i) => {
 const fromLbl = s.fromCity ? `${s.fromCity} (${s.fromCode})` : (s.fromCode || '--');
 const toLbl = s.toCity ? `${s.toCity} (${s.toCode})` : (s.toCode || '--');
-rows += `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#1e293b"><span><strong>${s.flightNumber || 'LEG ' + (i+1)}</strong> &bull; ${fromLbl} ${s.depTime || '--'} &rarr; ${toLbl} ${s.arrTime || '--'}</span><span style="color:#475569">${s.durationText || ''}</span></div>`;
+rows += `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#1e293b"><span><strong>${escT(s.flightNumber || 'LEG ' + (i+1))}</strong> &bull; ${escT(fromLbl)} ${escT(s.depTime || '--')} &rarr; ${escT(toLbl)} ${escT(s.arrTime || '--')}</span><span style="color:#475569">${escT(s.durationText || '')}</span></div>`;
 if (i < segArr.length - 1) {
 const l = layArr[i] || {};
 const stopCity = l.cityLabel || toLbl;
-rows += `<div style="margin:3px 0 4px 8px;padding:3px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:4px;color:#92400e;font-weight:700">&#9201; ${l.layoverText ? `${l.layoverText} layover at ${stopCity}` : `Plane change at ${stopCity}`}${(l.arrTime && l.depTime) ? ` (${l.arrTime} &ndash; ${l.depTime})` : ''}</div>`;
+rows += `<div style="margin:3px 0 4px 8px;padding:3px 8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:4px;color:#92400e;font-weight:700">&#9201; ${l.layoverText ? `${escT(l.layoverText)} layover at ${escT(stopCity)}` : `Plane change at ${escT(stopCity)}`}${(l.arrTime && l.depTime) ? ` (${escT(l.arrTime)} &ndash; ${escT(l.depTime)})` : ''}</div>`;
 }
 });
 rows += '</div>';
@@ -8721,13 +8746,13 @@ if (isAkasa) {
 const boardingTimeCompact = bagDropClose.replace(':', '') + ' Hrs';
 const depTimeCompact = depTime.replace(':', '') + ' Hrs';
 const seqNo = String(10 + (pnr.charCodeAt(0) % 75));
-const paxListStr = passengers.map(p => String(p.name || 'PASSENGER').toUpperCase()).join(' / ');
+const paxListStr = passengers.map(p => escT(String(p.name || 'PASSENGER').toUpperCase())).join(' / ');
 return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=900">
-<title>Akasa Air Web Boarding Pass - ${pnr}</title>
+<title>Akasa Air Web Boarding Pass - ${escT(pnr)}</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#0f172a;font-size:12px}
@@ -8790,26 +8815,26 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 <div class="pax-row">
 <div class="pax-nm">${paxListStr}</div>
 <div class="pnr-meta">
-<div>PNR : <strong>${pnr}</strong></div>
+<div>PNR : <strong>${escT(pnr)}</strong></div>
 <div>Seq : <strong>${seqNo}</strong></div>
 <div class="status-pill">Payment: ${statusDisplay.toUpperCase()}</div>
 </div>
 </div>
 <div class="route-sm">
-<div>From : <strong>${originCity} (${originCode})</strong></div>
-<div>To : &nbsp;&nbsp;&nbsp;<strong>${destCity} (${destCode})</strong></div>
+<div>From : <strong>${escT(originCity)} (${escT(originCode)})</strong></div>
+<div>To : &nbsp;&nbsp;&nbsp;<strong>${escT(destCity)} (${escT(destCode)})</strong></div>
 </div>
 <div class="meta-strip">
-<div><div class="m-lbl">Flight</div><div class="m-val">${flightNo}</div></div>
+<div><div class="m-lbl">Flight</div><div class="m-val">${escT(flightNo)}</div></div>
 <div><div class="m-lbl">Gate</div><div class="m-val">--</div></div>
-<div><div class="m-lbl">Seat</div><div class="m-val">${primarySeat}</div></div>
-<div><div class="m-lbl">Boarding Time</div><div class="m-val">${boardingTimeCompact}</div></div>
+<div><div class="m-lbl">Seat</div><div class="m-val">${escT(primarySeat)}</div></div>
+<div><div class="m-lbl">Boarding Time</div><div class="m-val">${escT(boardingTimeCompact)}</div></div>
 <div><div class="m-lbl">Boarding Zone</div><div class="m-val">2</div></div>
 </div>
 <div class="btm-grid">
 <div style="font-size:11px;line-height:1.55">
-<div>Date : <strong>${shortDate.toUpperCase()}</strong> &nbsp; Departure : <strong>${depTimeCompact}</strong></div>
-<div>Baggage : <strong>${totalCheckinKgTicket}KG Check-in, 7KG Cabin</strong> &bull; <strong>${tStopsText}</strong>${tLayoverSummary ? ` (${tLayoverSummary})` : ''}</div>
+<div>Date : <strong>${escT(shortDate.toUpperCase())}</strong> &nbsp; Departure : <strong>${escT(depTimeCompact)}</strong></div>
+<div>Baggage : <strong>${totalCheckinKgTicket}KG Check-in, 7KG Cabin</strong> &bull; <strong>${escT(tStopsText)}</strong>${tLayoverSummary ? ` (${escT(tLayoverSummary)})` : ''}</div>
 <div>Total Fare : <strong>&#8377;${totalPaid.toLocaleString('en-IN')}</strong></div>
 <div style="margin-top:6px;color:#475569">Gate is subject to change and will close 25 minutes prior to departure.</div>
 <div style="margin-top:4px">Book on <u>AkasaAir.com</u> or SkyAir India for special deals.</div>
@@ -8821,14 +8846,14 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 <div class="bp-right">
 <div class="bp-hdr">Departure Terminal : --</div>
 <div class="bp-body">
-<div class="pax-nm" style="font-size:14px;margin-bottom:8px">${primaryPaxNameUpper}</div>
-<div>From : <strong>${originCity}</strong></div>
-<div>To : <strong>${destCity}</strong></div>
-<div>PNR : <strong>${pnr}</strong></div>
+<div class="pax-nm" style="font-size:14px;margin-bottom:8px">${escT(primaryPaxNameUpper)}</div>
+<div>From : <strong>${escT(originCity)}</strong></div>
+<div>To : <strong>${escT(destCity)}</strong></div>
+<div>PNR : <strong>${escT(pnr)}</strong></div>
 <div>Seq : <strong>${seqNo}</strong></div>
-<div>Flight : <strong>${flightNo}</strong></div>
-<div>Date : <strong>${shortDate.toUpperCase()}</strong></div>
-<div>Seat : <strong>${primarySeat}</strong></div>
+<div>Flight : <strong>${escT(flightNo)}</strong></div>
+<div>Date : <strong>${escT(shortDate.toUpperCase())}</strong></div>
+<div>Seat : <strong>${escT(primarySeat)}</strong></div>
 <div>Status : <strong style="color:${statusColor}">${statusDisplay}</strong></div>
 <div style="margin-top:10px"><img src="${qrImgUrl}" alt="Stub QR" class="qr-img" /></div>
 <div style="margin-top:6px;font-size:11px"><u>AkasaAir.com</u></div>
@@ -8866,7 +8891,7 @@ body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px
 // ==================== 2. AIR INDIA ELECTRONIC TICKET ITINERARY / RECEIPT ====================
 if (isAirIndia) {
 const ticketNumber = `098 ${String(2160000000 + (pnr.charCodeAt(0) * 135791) % 799999999)}`;
-const paxUpperList = passengers.map(p => `${String(p.name || 'PASSENGER').toUpperCase()} (${String(p.category || 'ADT').slice(0,3).toUpperCase()})`).join(', ');
+const paxUpperList = passengers.map(p => `${escT(String(p.name || 'PASSENGER').toUpperCase())} (${escT(String(p.category || 'ADT').slice(0,3).toUpperCase())})`).join(', ');
 const bookingStatusOk = isConfirmed ? 'OK' : (isCancelled ? 'CANCELLED' : 'PENDING');
 const aiDateCompact = shortDate.replace(/\s+/g, '');
 const aiDurCompact = (() => {
@@ -8894,7 +8919,7 @@ return `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=840">
-<title>Air India Electronic Ticket - ${pnr}</title>
+<title>Air India Electronic Ticket - ${escT(pnr)}</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#111827;font-size:12px}
@@ -8969,42 +8994,42 @@ body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:
 <div class="meta-two">
 <div>
 <div>PASSENGER: <strong>${paxUpperList}</strong></div>
-<div>BOOKING REFERENCE: <strong style="font-family:monospace;font-size:12.5px">${pnr}</strong></div>
+<div>BOOKING REFERENCE: <strong style="font-family:monospace;font-size:12.5px">${escT(pnr)}</strong></div>
 <div>TICKET NUMBER: <strong style="font-family:monospace">${ticketNumber}</strong></div>
 <div>PAYMENT STATUS: <strong style="color:${statusColor}">${statusDisplay.toUpperCase()}</strong></div>
 </div>
 <div>
 <div>Issuing office:</div>
 <div><strong>AIR INDIA, WWW.AIRINDIA.IN, DELHI</strong></div>
-<div>Date of issue: <strong>${aiDateCompact}</strong></div>
+<div>Date of issue: <strong>${escT(aiDateCompact)}</strong></div>
 </div>
 </div>
 <div class="sec-bar">ELECTRONIC TICKET ITINERARY / RECEIPT</div>
 <p style="font-size:11px;color:#1f2937;margin:0 0 8px;line-height:1.45">You must present this receipt along with a valid photo identification, mentioned at the time of booking, to enter the airport.<br>We seek your attention to make a note of our Terms and Conditions of Contract at <u style="color:#1d4ed8">www.airindia.in</u></p>
 <div class="tbl-hdr"><div>From</div><div>To</div><div>Flight</div><div>Departure</div><div>Arrival</div></div>
 <div class="tbl-row">
-<div><strong>${originCity.toUpperCase()}</strong> <span style="font-weight:400">${originCode}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 3</span></div>
-<div><strong>${destCity.toUpperCase()}</strong> <span style="font-weight:400">${destCode}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 1</span></div>
-<div><strong>${aiFlightClean}</strong></div>
-<div><strong>${depTime}</strong><br>${aiDateCompact}</div>
-<div><strong>${arrTime}</strong><br>${aiDateCompact}</div>
+<div><strong>${escT(originCity.toUpperCase())}</strong> <span style="font-weight:400">${escT(originCode)}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 3</span></div>
+<div><strong>${escT(destCity.toUpperCase())}</strong> <span style="font-weight:400">${escT(destCode)}</span><br><span style="font-size:11px;color:#1f2937">Terminal: 1</span></div>
+<div><strong>${escT(aiFlightClean)}</strong></div>
+<div><strong>${escT(depTime)}</strong><br>${escT(aiDateCompact)}</div>
+<div><strong>${escT(arrTime)}</strong><br>${escT(aiDateCompact)}</div>
 </div>
 <div class="tbl-sub">
 <div>
 <div><strong>Class:</strong> SVALECINFE, G</div>
 <div style="margin-top:8px"><strong>Baggage:</strong> ${totalCheckinKgTicket}KG (Cabin: 7KG)</div>
-<div><strong>Fare basis:</strong> G3MDLSG &bull; <strong>Seat:</strong> ${primarySeat}</div>
+<div><strong>Fare basis:</strong> G3MDLSG &bull; <strong>Seat:</strong> ${escT(primarySeat)}</div>
 </div>
 <div>
-<div><strong>Operated by:</strong> ${airlineName.toUpperCase()}</div>
-<div><strong>Marketed by:</strong> ${airlineName.toUpperCase()}</div>
+<div><strong>Operated by:</strong> ${escT(airlineName.toUpperCase())}</div>
+<div><strong>Marketed by:</strong> ${escT(airlineName.toUpperCase())}</div>
 <div><strong>Booking status (1):</strong> <strong style="color:${statusColor}">${bookingStatusOk}</strong></div>
 </div>
 <div>
-<div><strong>NVB (2):</strong> ${aiDateCompact}</div>
-<div><strong>NVA (3):</strong> ${aiDateCompact}</div>
-<div><strong>Flight duration:</strong> ${aiDurCompact}</div>
-<div><strong>Stops:</strong> ${tStopsText}</div>
+<div><strong>NVB (2):</strong> ${escT(aiDateCompact)}</div>
+<div><strong>NVA (3):</strong> ${escT(aiDateCompact)}</div>
+<div><strong>Flight duration:</strong> ${escT(aiDurCompact)}</div>
+<div><strong>Stops:</strong> ${escT(tStopsText)}</div>
 </div>
 </div>
 ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
@@ -9012,10 +9037,10 @@ ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 <div class="pay-hdr"><div>PAYMENT DETAILS</div><div>FARE DETAILS</div></div>
 <div class="pay-body">
 <div>
-<div><strong>Fare Calculation:</strong> ${originCode} ${aiFlightClean.slice(0,2)} ${destCode} INR ${airFareCharge} END</div>
+<div><strong>Fare Calculation:</strong> ${escT(originCode)} ${escT(aiFlightClean.slice(0,2))} ${escT(destCode)} INR ${airFareCharge} END</div>
 <div><strong>Form of payment:</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; UPI / SKYAIR</div>
 <div><strong>Endorsements:</strong> NON-END VLD ON AI FLT ONLY</div>
-<div style="margin-top:6px"><strong>Contact:</strong> ${phoneDisplay} &bull; ${emailDisplay}</div>
+<div style="margin-top:6px"><strong>Contact:</strong> ${escT(phoneDisplay)} &bull; ${escT(emailDisplay)}</div>
 <div style="margin-top:8px"><img src="${qrImgUrl}" alt="Air India Ticket QR" style="width:78px;height:78px;border:1px solid #cbd5e1;padding:2px" /></div>
 </div>
 <div>
@@ -9046,7 +9071,7 @@ const gender = p.gender || 'Male';
 const prefix = (cat === 'Child' || cat === 'Infant') ? 'Mstr/Miss' : (gender === 'Female' ? 'Ms' : 'Mr');
 const seatNum = p.seat || (Array.isArray(b.seats) && b.seats[idx]) || (cat === 'Infant' ? 'INF (Lap)' : `${22 + idx}F`);
 const seatType = p.seatType || (cat === 'Infant' ? 'Lap' : ((seatNum.endsWith('A') || seatNum.endsWith('F')) ? 'Window' : ((seatNum.endsWith('C') || seatNum.endsWith('D')) ? 'Aisle' : 'Middle')));
-return `<div class="pax-card"><p class="pax-name">${prefix} ${p.name || 'Passenger'} <span>${cat} | ${gender}</span></p><div class="pax-grid-head"><span>Sector</span><span>Seat</span><span>6E / SkyAir Add-ons</span></div><div class="pax-grid-val"><span>${originCode}-${destCode}</span><span>${seatNum}(${seatType})</span><span>${b.addonUsed || '-'}</span></div></div>`;
+return `<div class="pax-card"><p class="pax-name">${escT(prefix)} ${escT(p.name || 'Passenger')} <span>${escT(cat)} | ${escT(gender)}</span></p><div class="pax-grid-head"><span>Sector</span><span>Seat</span><span>6E / SkyAir Add-ons</span></div><div class="pax-grid-val"><span>${escT(originCode)}-${escT(destCode)}</span><span>${escT(seatNum)}(${escT(seatType)})</span><span>${escT(b.addonUsed || '-')}</span></div></div>`;
 }).join('');
 const brandColor = /spicejet/i.test(airlineName) ? '#D97706' : '#001B94';
 return `<!DOCTYPE html>
@@ -9054,7 +9079,7 @@ return `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=820">
-<title>${airlineName} E-Ticket - ${pnr}</title>
+<title>${escT(airlineName)} E-Ticket - ${escT(pnr)}</title>
 <style>
 *{box-sizing:border-box}
 body{font-family:Inter,Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#0f172a;font-size:12px}
@@ -9100,24 +9125,24 @@ h3{font-size:15px;font-weight:800;margin:18px 0 10px;color:#0f172a}
 <body>
 <div class="doc">
 <div class="top-row">
-<div class="brand">${airlineName} &#9992;</div>
-<div class="utc">*Date of booking ${bookingUtc}</div>
+<div class="brand">${escT(airlineName)} &#9992;</div>
+<div class="utc">*Date of booking ${escT(bookingUtc)}</div>
 </div>
 <div class="pnr-row">
-<div><strong>PNR/Booking Reference</strong> <span class="pnr-box">${pnr}</span></div>
+<div><strong>PNR/Booking Reference</strong> <span class="pnr-box">${escT(pnr)}</span></div>
 <div><strong>Payment Status</strong> <span class="st-val">${statusDisplay}</span></div>
 </div>
 <h3>Passenger Information</h3>
 ${paxHtml}
 <div class="seg-box">
-<div class="seg-hdr">&#9992; ${flightNo} (${aircraft}) &bull; ${shortDate} &bull; Check-in/Bag Drop Closes: ${bagDropClose} hrs</div>
+<div class="seg-hdr">&#9992; ${escT(flightNo)} (${escT(aircraft)}) &bull; ${escT(shortDate)} &bull; Check-in/Bag Drop Closes: ${escT(bagDropClose)} hrs</div>
 <div class="code-row">
 <img src="${pdf417ImgUrl}" alt="IndiGo Boarding Barcode" class="pdf417-img" onerror="this.onerror=null;this.src='${qrImgUrl}';this.style.height='72px';" />
 </div>
 <div class="itin">
-<div><p class="city">${originCity}</p><p class="apt">${originAirport}</p><p class="tm">${depTime} hrs, ${shortDate}</p></div>
-<div class="dur" style="flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:6px"><span class="dur-dash"></span><span>Travel Time ${durationText}</span><span class="dur-dash"></span></div><span style="font-size:10px;color:${tStopsCount > 0 ? '#b45309' : '#047857'}">${tStopsText}</span></div>
-<div style="text-align:right"><p class="city">${destCity}</p><p class="apt">${destAirport}</p><p class="tm">${arrTime} hrs, ${shortDate}</p></div>
+<div><p class="city">${escT(originCity)}</p><p class="apt">${escT(originAirport)}</p><p class="tm">${escT(depTime)} hrs, ${escT(shortDate)}</p></div>
+<div class="dur" style="flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:6px"><span class="dur-dash"></span><span>Travel Time ${escT(durationText)}</span><span class="dur-dash"></span></div><span style="font-size:10px;color:${tStopsCount > 0 ? '#b45309' : '#047857'}">${escT(tStopsText)}</span></div>
+<div style="text-align:right"><p class="city">${escT(destCity)}</p><p class="apt">${escT(destAirport)}</p><p class="tm">${escT(arrTime)} hrs, ${escT(shortDate)}</p></div>
 </div>
 ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 </div>
@@ -9127,7 +9152,7 @@ ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 <h3 style="margin-top:0">Baggage Information</h3>
 <table class="bag-tbl">
 <thead><tr><th>S.No</th><th>Sector</th><th>Adult</th></tr></thead>
-<tbody><tr><td>1</td><td>${originCode} - ${destCode}</td><td>${ticketBagText}</td></tr>${flt.tripType === 'ROUND_TRIP' ? `<tr><td>2</td><td>${destCode} - ${originCode}</td><td>${ticketBagText}</td></tr>` : ''}</tbody>
+<tbody><tr><td>1</td><td>${escT(originCode)} - ${escT(destCode)}</td><td>${ticketBagText}</td></tr>${flt.tripType === 'ROUND_TRIP' ? `<tr><td>2</td><td>${escT(destCode)} - ${escT(originCode)}</td><td>${ticketBagText}</td></tr>` : ''}</tbody>
 </table>
 <p class="tiny">Check-in Cabin: One hand bag up to 7 KG and 115 CM (L+W+H), shall be allowed per customer. For contactless travel we recommend to place it under the seat in front, on board.</p>
 </div>
@@ -9148,8 +9173,8 @@ ${buildStandaloneSegmentsHtml(tSegs, tLays, tStopsText, tLayoverSummary)}
 <div class="sum-box">
 <div>
 <h3 style="margin-top:0">Contact Details</h3>
-<p style="margin:4px 0"><strong>Number:</strong> ${phoneDisplay}</p>
-<p style="margin:4px 0"><strong>E - mail:</strong> ${emailDisplay}</p>
+<p style="margin:4px 0"><strong>Number:</strong> ${escT(phoneDisplay)}</p>
+<p style="margin:4px 0"><strong>E - mail:</strong> ${escT(emailDisplay)}</p>
 </div>
 <p class="tiny" style="border-top:1px solid #e2e8f0;padding-top:8px;margin-top:12px">Verified Electronic Ticket Voucher &bull; Valid Government Photo ID required at airport entry.</p>
 </div>
@@ -9380,7 +9405,7 @@ const badge = isDebit
 : '<span class="px-1.5 py-0.5 rounded bg-amber-400/30 text-amber-100 font-bold">PENDING</span>'));
 const amtSign = isDebit ? `-₹${Number(r.amount || 0).toLocaleString('en-IN')}` : `+₹${Number(r.totalCredit || r.amount || 0).toLocaleString('en-IN')}`;
 return `<div class="flex items-center justify-between gap-2 py-1 border-b border-white/10 last:border-0">
-<span class="truncate">${isDebit ? `PNR ${r.pnr || ''}` : `UTR ${r.utr || '--'}`}</span>
+<span class="truncate">${isDebit ? `PNR ${escapeHtml(r.pnr || '')}` : `UTR ${escapeHtml(r.utr || '--')}`}</span>
 <span class="flex items-center gap-1.5 shrink-0 font-bold">${amtSign} ${badge}</span>
 </div>`;
 }).join('');
@@ -9714,8 +9739,8 @@ const dateTxt = formatRecentChipDate(item.depDate);
 return `
 <button type="button" onclick="applyRecentSearchChip(${idx})" class="recent-search-chip">
 <i class="fa-solid fa-plane-departure text-[10px] opacity-75"></i>
-<span>${item.origin} → ${item.destination}</span>
-${dateTxt ? `<span class="recent-chip-date text-[10px] font-semibold text-slate-500">• ${dateTxt}</span>` : ''}
+<span>${escapeHtml(item.origin)} → ${escapeHtml(item.destination)}</span>
+${dateTxt ? `<span class="recent-chip-date text-[10px] font-semibold text-slate-500">• ${escapeHtml(dateTxt)}</span>` : ''}
 </button>
 `;
 }).join('');
@@ -10142,7 +10167,7 @@ ${optsHtml(leg.destination)}
 </div>
 <div class="col-span-3 sm:col-span-4">
 <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date</label>
-<input type="date" value="${leg.date}" onchange="multiCityLegs[${i}].date=this.value" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold outline-none">
+<input type="date" value="${escapeHtml(leg.date)}" onchange="multiCityLegs[${i}].date=this.value" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold outline-none">
 </div>
 <div class="col-span-1 sm:col-span-2 flex justify-end">
 ${i >= 2 ? `<button type="button" onclick="removeMultiCityLeg(${i})" class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>` : `<span class="text-[10px] font-bold text-slate-400">Leg ${i+1}</span>`}
@@ -10223,26 +10248,26 @@ box.className = 'bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-3 text-
 box.innerHTML = `
 <div class="flex items-center justify-between gap-2">
 <div>
-<span class="font-extrabold text-sm text-[#081B33]">${airlineName} • ${fnRaw}</span>
-<p class="text-[11px] text-slate-500 mt-0.5">Date: ${dt || 'Today'} • 100% Real-Time Live Radar</p>
+<span class="font-extrabold text-sm text-[#081B33]">${escapeHtml(airlineName)} • ${escapeHtml(fnRaw)}</span>
+<p class="text-[11px] text-slate-500 mt-0.5">Date: ${escapeHtml(dt || 'Today')} • Live Flight Status Links</p>
 </div>
 <span class="bg-emerald-600 text-white font-extrabold px-2.5 py-0.5 rounded-full text-[10px]">LIVE LINKS</span>
 </div>
 <div class="grid grid-cols-1 gap-2 pt-1">
-<a href="${googleUrl}" target="_blank" rel="noopener noreferrer" class="w-full bg-[#087EBD] hover:bg-[#066699] text-white font-extrabold py-2.5 px-3.5 rounded-xl flex items-center justify-between transition">
+<a href="${escapeHtml(googleUrl)}" target="_blank" rel="noopener noreferrer" class="w-full bg-[#087EBD] hover:bg-[#066699] text-white font-extrabold py-2.5 px-3.5 rounded-xl flex items-center justify-between transition">
 <span><i class="fa-brands fa-google mr-2"></i> Google Live Flight Status</span>
 <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
 </a>
-<a href="${fr24Url}" target="_blank" rel="noopener noreferrer" class="w-full bg-[#081B33] hover:bg-slate-800 text-white font-extrabold py-2.5 px-3.5 rounded-xl flex items-center justify-between transition">
+<a href="${escapeHtml(fr24Url)}" target="_blank" rel="noopener noreferrer" class="w-full bg-[#081B33] hover:bg-slate-800 text-white font-extrabold py-2.5 px-3.5 rounded-xl flex items-center justify-between transition">
 <span><i class="fa-solid fa-satellite-dish text-[#32C5D2] mr-2"></i> Flightradar24 Live Map</span>
 <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
 </a>
 <div class="grid grid-cols-2 gap-2">
-<a href="${faUrl}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold py-2 px-3 rounded-xl text-center transition">
+<a href="${escapeHtml(faUrl)}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold py-2 px-3 rounded-xl text-center transition">
 FlightAware Live
 </a>
-<a href="${officialUrl}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-slate-50 text-[#087EBD] border border-sky-300 font-bold py-2 px-3 rounded-xl text-center transition">
-${airlineName} Official
+<a href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-slate-50 text-[#087EBD] border border-sky-300 font-bold py-2 px-3 rounded-xl text-center transition">
+${escapeHtml(airlineName)} Official
 </a>
 </div>
 </div>
@@ -10772,7 +10797,7 @@ const d1 = getFutureDateIso(1);
 const d2 = getFutureDateIso(2);
 const d3 = getFutureDateIso(3);
 appendSkymateRichCard(`
-<p class="font-extrabold text-[#081B33]">📅 Select Travel Date: ${origin} → ${dest}</p>
+<p class="font-extrabold text-[#081B33]">📅 Select Travel Date: ${escapeHtml(origin)} → ${escapeHtml(dest)}</p>
 <p class="text-[11px] text-slate-600">Which date would you like to fly? Tap a quick date below or type any date (e.g. <em>15/12/2026</em> or <em>20 Dec</em>):</p>
 <div class="grid grid-cols-2 gap-1.5 pt-1">
 <button type="button" onclick="skymatePickDate('${d0}')" class="p-2 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50 font-bold text-[#081B33] text-[11px] transition">Today (${formatIsoToDdMmYyyy(d0)})</button>
@@ -10787,7 +10812,7 @@ function askSkymateForPaxCount() {
 skymateFlow.stage = 'ASK_PAX';
 appendSkymateRichCard(`
 <p class="font-extrabold text-[#081B33]">👥 How many passengers are travelling?</p>
-<p class="text-[11px] text-slate-600">Select the number of tickets (1 to 9) for <strong>${skymateFlow.origin} → ${skymateFlow.dest}</strong> on <strong>${formatIsoToDdMmYyyy(skymateFlow.dateIso)}</strong>:</p>
+<p class="text-[11px] text-slate-600">Select the number of tickets (1 to 9) for <strong>${escapeHtml(skymateFlow.origin)} → ${escapeHtml(skymateFlow.dest)}</strong> on <strong>${escapeHtml(formatIsoToDdMmYyyy(skymateFlow.dateIso))}</strong>:</p>
 <div class="grid grid-cols-3 gap-1.5 pt-1">
 <button type="button" onclick="skymatePickPaxCount(1)" class="p-2 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50 font-extrabold text-[#081B33] text-xs transition">1 Pax</button>
 <button type="button" onclick="skymatePickPaxCount(2)" class="p-2 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50 font-extrabold text-[#081B33] text-xs transition">2 Pax</button>
@@ -10854,14 +10879,14 @@ const totalEst = perPaxFare * pax;
 return `
 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-[#087EBD] transition">
 <div class="min-w-0">
-<p class="font-extrabold text-[#081B33] text-xs truncate">${idx + 1}. ${flt.airline} <span class="text-slate-500 font-semibold">(${flt.flightNumber || ''})</span></p>
-<p class="text-[11px] text-slate-600 font-semibold mt-0.5">${flt.departureTime || '--'} → ${flt.arrivalTime || '--'} • ${flt.durationText || flt.duration || ''} • ${flt.stops || 'Non-stop'}${flt.layoverSummary ? ` (${flt.layoverSummary})` : ''}</p>
+<p class="font-extrabold text-[#081B33] text-xs truncate">${idx + 1}. ${escapeHtml(flt.airline)} <span class="text-slate-500 font-semibold">(${escapeHtml(flt.flightNumber || '')})</span></p>
+<p class="text-[11px] text-slate-600 font-semibold mt-0.5">${escapeHtml(flt.departureTime || '--')} → ${escapeHtml(flt.arrivalTime || '--')} • ${escapeHtml(flt.durationText || flt.duration || '')} • ${escapeHtml(flt.stops || 'Non-stop')}${flt.layoverSummary ? ` (${escapeHtml(flt.layoverSummary)})` : ''}</p>
 <p class="text-[10px] text-[#087EBD] font-bold mt-0.5">🧳 ${getBaseCheckinBaggageKg(flt.originCode, flt.destCode, flt)}kg Check-in • 7kg Cabin</p>
 </div>
 <div class="text-right shrink-0 flex items-center gap-2">
 <div>
 <p class="font-black text-[#087EBD] text-xs">₹${totalEst.toLocaleString('en-IN')}</p>
-<p class="text-[9px] text-emerald-700 font-bold">${pax > 1 ? `${pax} Pax • ` : ''}${adminSettings?.promoCode || 'SKY35'}</p>
+<p class="text-[9px] text-emerald-700 font-bold">${pax > 1 ? `${pax} Pax • ` : ''}${escapeHtml(adminSettings?.promoCode || 'SKY35')}</p>
 </div>
 <button type="button" onclick="skymateChooseFlightByIndex(${idx})" class="bg-[#081B33] hover:bg-[#087EBD] text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] transition">
 Select
@@ -10872,7 +10897,7 @@ Select
 }).join('');
 appendSkymateRichCard(`
 <div class="flex items-center justify-between">
-<p class="font-extrabold text-[#081B33] text-xs">✈️ ${topFlights.length} Live Flights: ${origin} → ${dest} (${pax} Pax)</p>
+<p class="font-extrabold text-[#081B33] text-xs">✈️ ${topFlights.length} Live Flights: ${escapeHtml(origin)} → ${escapeHtml(dest)} (${pax} Pax)</p>
 <span class="text-[10px] font-bold bg-sky-100 text-[#087EBD] px-2 py-0.5 rounded-full">${formatIsoToDdMmYyyy(dateIso)}</span>
 </div>
 <p class="text-[11px] text-slate-500">Tap <strong>Select</strong> on any flight below (or type 1–${topFlights.length}) and I will collect all ${pax} passenger detail${pax > 1 ? 's' : ''} up to Payment:</p>
@@ -10897,7 +10922,7 @@ appendSkymateRichCard(`
 <p class="font-extrabold text-[#081B33]">Step 1/5: Choose Fare Flexibility</p>
 <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Flight Locked ✓</span>
 </div>
-<p class="text-[11px] text-slate-600">Select your fare tier for <strong>${flt.originCode} → ${flt.destCode}</strong> (${currentSearchParams.adults} Pax):</p>
+<p class="text-[11px] text-slate-600">Select your fare tier for <strong>${escapeHtml(flt.originCode)} → ${escapeHtml(flt.destCode)}</strong> (${currentSearchParams.adults} Pax):</p>
 <div class="grid grid-cols-1 gap-1.5 pt-1">
 <button type="button" onclick="skymateChooseTier('saver')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-[#087EBD] hover:bg-sky-50 flex justify-between items-center transition">
 <span class="font-bold text-[#081B33]">1. Saver <span class="text-[10px] text-slate-500 font-normal">(7kg + ${getBaseCheckinBaggageKg(flt.originCode, flt.destCode, flt)}kg bag)</span></span>
@@ -10964,7 +10989,7 @@ const savedPhone = (typeof currentCustomerProfile !== 'undefined' && currentCust
 appendSkymateRichCard(`
 <p class="font-extrabold text-[#081B33]">Step 3/5: Contact Mobile Number</p>
 <p class="text-[11px] text-slate-600">All ${skymateFlow.passengers.length} passenger${skymateFlow.passengers.length > 1 ? 's' : ''} saved ✓. Enter your <strong>10-digit Mobile Number</strong> for PNR &amp; WhatsApp updates:</p>
-${savedPhone ? `<button type="button" onclick="skymateSubmitPhone('${savedPhone}')" class="mt-1 bg-sky-50 hover:bg-sky-100 text-[#087EBD] border border-sky-200 font-bold px-3 py-1.5 rounded-lg text-[11px]">Use Saved: ${savedPhone}</button>` : ''}
+${savedPhone ? `<button type="button" onclick="skymateSubmitPhone('${escapeJsAttr(savedPhone)}')" class="mt-1 bg-sky-50 hover:bg-sky-100 text-[#087EBD] border border-sky-200 font-bold px-3 py-1.5 rounded-lg text-[11px]">Use Saved: ${escapeHtml(savedPhone)}</button>` : ''}
 `);
 document.getElementById('skymate-input')?.focus();
 }
@@ -10983,7 +11008,7 @@ const savedEmail = (typeof firebaseAuth !== 'undefined' && firebaseAuth?.current
 appendSkymateRichCard(`
 <p class="font-extrabold text-[#081B33]">Step 4/5: Email Address (for E-Ticket)</p>
 <p class="text-[11px] text-slate-600">Enter your <strong>Email ID</strong> below to receive your official PDF E-Ticket:</p>
-${savedEmail ? `<button type="button" onclick="skymateSubmitEmail('${savedEmail}')" class="mt-1 bg-sky-50 hover:bg-sky-100 text-[#087EBD] border border-sky-200 font-bold px-3 py-1.5 rounded-lg text-[11px]">Use Saved: ${savedEmail}</button>` : ''}
+${savedEmail ? `<button type="button" onclick="skymateSubmitEmail('${escapeJsAttr(savedEmail)}')" class="mt-1 bg-sky-50 hover:bg-sky-100 text-[#087EBD] border border-sky-200 font-bold px-3 py-1.5 rounded-lg text-[11px]">Use Saved: ${escapeHtml(savedEmail)}</button>` : ''}
 `);
 document.getElementById('skymate-input')?.focus();
 }
@@ -11065,23 +11090,23 @@ skymateFlow.stage = 'READY_TO_PAY';
 const seatSummary = pref === 'AUTO' ? 'Auto-Assigned (Free)' : selectedSeats.join(', ');
 const paxHtml = skymateFlow.passengers.map((p, idx) => `
 <li class="flex justify-between">
-<span>${idx + 1}. <strong>${p.name}</strong> (${p.gender})</span>
-<span class="font-mono text-[#087EBD] font-bold">${selectedSeats[idx] || 'Auto'}</span>
+<span>${idx + 1}. <strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.gender)})</span>
+<span class="font-mono text-[#087EBD] font-bold">${escapeHtml(selectedSeats[idx] || 'Auto')}</span>
 </li>
 `).join('');
 appendSkymateBubble(`Seats: ${seatSummary}`, 'user');
 appendSkymateRichCard(`
 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-<p class="font-extrabold text-emerald-900 text-xs">✅ ${count} Ticket${count > 1 ? 's' : ''} Ready for Payment! Promo ${bestPromo} Applied</p>
+<p class="font-extrabold text-emerald-900 text-xs">✅ ${count} Ticket${count > 1 ? 's' : ''} Ready for Payment! Promo ${escapeHtml(bestPromo)} Applied</p>
 </div>
 <div class="space-y-1.5 text-[11px] text-slate-700">
-<p><strong>Flight:</strong> ${flt.airline || ''} ${flt.flightNumber || ''} (${flt.originCode || ''} → ${flt.destCode || ''})</p>
-<p><strong>Date &amp; Time:</strong> ${formatIsoToDdMmYyyy(skymateFlow.dateIso || currentSearchParams.date)} • ${flt.departureTime || '--'} → ${flt.arrivalTime || '--'}</p>
+<p><strong>Flight:</strong> ${escapeHtml(flt.airline || '')} ${escapeHtml(flt.flightNumber || '')} (${escapeHtml(flt.originCode || '')} → ${escapeHtml(flt.destCode || '')})</p>
+<p><strong>Date &amp; Time:</strong> ${escapeHtml(formatIsoToDdMmYyyy(skymateFlow.dateIso || currentSearchParams.date))} • ${escapeHtml(flt.departureTime || '--')} → ${escapeHtml(flt.arrivalTime || '--')}</p>
 <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
 <p class="font-extrabold text-[#081B33] text-[10px] uppercase mb-1">Passengers (${count}) &amp; Seats</p>
 <ul class="space-y-0.5 text-[11px]">${paxHtml}</ul>
 </div>
-<p><strong>Contact:</strong> ${skymateFlow.phone} • ${skymateFlow.email}</p>
+<p><strong>Contact:</strong> ${escapeHtml(skymateFlow.phone)} • ${escapeHtml(skymateFlow.email)}</p>
 <p class="text-sm font-black text-[#081B33] pt-1">Total Payable (${count} Pax): <span class="text-[#087EBD]">${totalText}</span></p>
 </div>
 <div class="grid grid-cols-1 gap-2 pt-1">
@@ -11191,7 +11216,7 @@ const pIdx = skymateFlow.currentPaxIdx + 1;
 const total = skymateFlow.paxCount || 1;
 typingBubble.remove();
 appendSkymateRichCard(`
-<p class="font-extrabold text-[#081B33]">Select Title / Gender for Passenger ${pIdx}/${total}: ${trimmed}</p>
+<p class="font-extrabold text-[#081B33]">Select Title / Gender for Passenger ${pIdx}/${total}: ${escapeHtml(trimmed)}</p>
 <div class="flex gap-2 pt-1">
 <button type="button" onclick="skymateChooseGender('Mr')" class="flex-1 bg-sky-50 hover:bg-[#087EBD] text-[#081B33] hover:text-white border border-sky-200 font-extrabold py-2 rounded-xl text-xs transition">Mr (Male)</button>
 <button type="button" onclick="skymateChooseGender('Ms')" class="flex-1 bg-sky-50 hover:bg-[#087EBD] text-[#081B33] hover:text-white border border-sky-200 font-extrabold py-2 rounded-xl text-xs transition">Ms (Female)</button>
