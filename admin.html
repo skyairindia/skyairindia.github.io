@@ -68,7 +68,8 @@ firebaseDb = firebase.firestore();
 firebaseAuth = firebase.auth();
 }
 } catch (e) { console.warn('Firebase init warning:', e); }
-const AUTHORIZED_ADMIN_EMAILS = [];
+let verifiedAdminServerUid = null;
+let adminLoginInProgress = false;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const FARE_LOCK_FEE_KEY = 'skyair_fare_lock_fee_v1';
 const SIGNUP_BONUS_KEY = 'skyair_signup_bonus_v1';
@@ -165,13 +166,18 @@ colors: { ...defaults.colors, ...(saved.colors || {}) }
 } catch (_) { return defaults; }
 }
 let adminSettings = loadAdminSettings();
+async function verifyAdminAccessWithServer(user) {
+if (!user || !firebaseDb) return false;
+try {
+await firebaseDb.collection('skyair_recent_searches').limit(1).get();
+return true;
+} catch (_) {
+return false;
+}
+}
 function isAdminAuthenticated() {
 if (!firebaseAuth || !firebaseAuth.currentUser) return false;
-const email = (firebaseAuth.currentUser.email || '').toLowerCase();
-if (AUTHORIZED_ADMIN_EMAILS.length > 0) {
-return AUTHORIZED_ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
-}
-return sessionStorage.getItem('skyair_admin_verified_uid') === firebaseAuth.currentUser.uid;
+return verifiedAdminServerUid !== null && verifiedAdminServerUid === firebaseAuth.currentUser.uid;
 }
 async function verifyAdminPassword(e) {
 e.preventDefault();
@@ -179,31 +185,39 @@ const email = (document.getElementById('admin-email-input')?.value || '').trim()
 const password = document.getElementById('admin-pass-input')?.value || '';
 const errorEl = document.getElementById('admin-pass-error');
 const submitBtn = document.getElementById('admin-login-submit-btn');
-if (!firebaseAuth) {
+if (!firebaseAuth || !firebaseDb) {
 errorEl.textContent = 'Firebase Auth is not initialized.';
 errorEl.classList.remove('hidden');
 return;
 }
 errorEl.classList.add('hidden');
 if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Verifying...'; }
+adminLoginInProgress = true;
 try {
 const cred = await firebaseAuth.signInWithEmailAndPassword(email, password);
-const loggedEmail = (cred?.user?.email || '').toLowerCase();
-if (AUTHORIZED_ADMIN_EMAILS.length > 0 && !AUTHORIZED_ADMIN_EMAILS.map(x => x.toLowerCase()).includes(loggedEmail)) {
+const isServerAdmin = await verifyAdminAccessWithServer(cred?.user);
+if (!isServerAdmin) {
+verifiedAdminServerUid = null;
+try { sessionStorage.removeItem('skyair_admin_verified_uid'); } catch (_) {}
 await firebaseAuth.signOut().catch(() => {});
 throw new Error('NOT_AUTHORIZED_ADMIN');
 }
-if (cred?.user?.uid) sessionStorage.setItem('skyair_admin_verified_uid', cred.user.uid);
+verifiedAdminServerUid = cred.user.uid;
+try { sessionStorage.setItem('skyair_admin_verified_uid', cred.user.uid); } catch (_) {}
 document.getElementById('admin-pass-input').value = '';
 showAdminWorkspace();
 } catch (err) {
-errorEl.textContent = 'Invalid admin email or password.';
+errorEl.textContent = err?.message === 'NOT_AUTHORIZED_ADMIN'
+? 'Access denied: This account is not an authorized admin.'
+: 'Invalid admin email or password.';
 errorEl.classList.remove('hidden');
 } finally {
+adminLoginInProgress = false;
 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Dashboard'; }
 }
 }
 async function logoutAdminSession() {
+verifiedAdminServerUid = null;
 try { sessionStorage.removeItem('skyair_admin_verified_uid'); } catch (_) {}
 try { if (firebaseAuth) await firebaseAuth.signOut(); } catch (_) {}
 document.getElementById('admin-page-view').classList.add('hidden');
@@ -800,10 +814,12 @@ showToast(`Wallet UPI Bonus set to ${bonusPct}%!`, 'success');
 function refreshAllAdminData() {
 renderAdminUtrHistory();
 loadAdminAllBookings();
+loadAdminWalletRequests();
 loadAdminRefundCases();
 loadAdminCustomersList();
 loadAdminRecentSearches();
 renderAdminAirportsManager();
+renderAdminReviewsList();
 renderAdminLiveAnalytics();
 loadAdminPaymentActivityOnce();
 }
@@ -2334,8 +2350,20 @@ setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 document.addEventListener('DOMContentLoaded', () => {
 if (firebaseAuth) {
-firebaseAuth.onAuthStateChanged((user) => {
-if (user && isAdminAuthenticated()) showAdminWorkspace();
+firebaseAuth.onAuthStateChanged(async (user) => {
+if (adminLoginInProgress) return;
+if (!user) {
+verifiedAdminServerUid = null;
+return;
+}
+if (verifiedAdminServerUid === user.uid) return;
+const isServerAdmin = await verifyAdminAccessWithServer(user);
+if (isServerAdmin) {
+verifiedAdminServerUid = user.uid;
+showAdminWorkspace();
+} else {
+verifiedAdminServerUid = null;
+}
 });
 }
 });</script> <script>const DEFAULT_ADMIN_REVIEWS = [
