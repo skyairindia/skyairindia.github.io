@@ -5996,39 +5996,66 @@ applyRemoteCustomAirports(docSnap.data() || {}, true);
 airportDocHasSynced = false;
 }
 }, () => {});
-firebaseDb.collection('skyair_utr_records').orderBy('createdAtMs', 'desc').limit(100).onSnapshot((snapshot) => {
-const remoteRecords = [];
-snapshot.forEach((doc) => remoteRecords.push(doc.data()));
-const mergedMap = new Map();
-remoteRecords.forEach(r => { if (r && r.utr) { mergedMap.set(r.utr, r); pendingLocalSyncUtrs.delete(r.utr); } });
-verifiedUtrList.forEach(r => { if (r && r.utr && !mergedMap.has(r.utr) && pendingLocalSyncUtrs.has(r.utr)) mergedMap.set(r.utr, r); });
-verifiedUtrList = Array.from(mergedMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+// Note: Global 100-doc skyair_utr_records listener removed to save Firestore quota & protect privacy.
+// Active payment verification uses single-doc listener in showPaymentVerifyingScreen() & watchActiveTicketUtrStatus().
+}
+let activeTicketUtrUnsubscribe = null;
+function stopWatchingActiveTicketUtr() {
+if (activeTicketUtrUnsubscribe) {
+try { activeTicketUtrUnsubscribe(); } catch (_) {}
+activeTicketUtrUnsubscribe = null;
+}
+}
+function updateLocalUtrRecordStatus(utrCode, statusStr, updatedBooking, cancelReason) {
+if (!utrCode) return;
+try {
+const idx = verifiedUtrList.findIndex(r => String(r?.utr || '') === String(utrCode));
+if (idx !== -1) {
+verifiedUtrList[idx].status = statusStr;
+if (cancelReason) verifiedUtrList[idx].cancelReason = cancelReason;
+if (updatedBooking) verifiedUtrList[idx].bookingData = updatedBooking;
 localStorage.setItem('skyair_utr_history', JSON.stringify(verifiedUtrList));
-verifiedUtrList.forEach(r => {
-if (r.bookingData) {
-r.bookingData.status = r.status || r.bookingData.status;
-r.bookingData.pnr = r.pnr || r.bookingData.pnr;
-saveOrUpdateBookingInStorage(r.bookingData);
-}
-});
 renderUtrHistoryUI();
-if (activeVerifyingRecord && !document.getElementById('upi-payment-sheet-modal')?.classList.contains('hidden')) {
-const updatedVer = verifiedUtrList.find(r => r.utr === activeVerifyingRecord.utr || r.pnr === activeVerifyingRecord.pnr);
-if (updatedVer && updatedVer.status === 'CONFIRMED' && updatedVer.bookingData) {
-document.getElementById('upi-payment-sheet-modal').classList.add('hidden');
-activeVerifyingRecord = null;
-renderETicket(updatedVer.bookingData, false);
-showToast(`🎉 Payment Verified! Confirmed Ticket PNR ${updatedVer.pnr} is ready!`, 'info');
 }
+} catch (_) {}
 }
-if (activeTicketRecord && activeAppView === 'TICKET') {
-const updated = verifiedUtrList.find(r => r.utr === activeTicketRecord.utrNumber || r.pnr === activeTicketRecord.pnr);
-if (updated && updated.bookingData && updated.status !== activeTicketRecord.status) {
-renderETicket(updated.bookingData, true);
-showToast(`🎉 Your ticket PNR ${updated.pnr} is now CONFIRMED!`, 'info');
+function watchActiveTicketUtrStatus(booking) {
+stopWatchingActiveTicketUtr();
+if (!firebaseDb || !booking) return;
+const stUp = String(booking.status || '').toUpperCase();
+const utrCode = String(booking.utrNumber || booking.utr || '').trim();
+if (!utrCode || stUp === 'CONFIRMED' || stUp === 'CANCELLED') return;
+if (!/^\d{12}$/.test(utrCode)) return;
+try {
+activeTicketUtrUnsubscribe = firebaseDb.collection('skyair_utr_records').doc(utrCode).onSnapshot((snap) => {
+if (!snap.exists) return;
+const data = snap.data() || {};
+const newSt = String(data.status || '').toUpperCase();
+if (newSt === 'CONFIRMED' || newSt === 'CANCELLED') {
+stopWatchingActiveTicketUtr();
+const nextBooking = {
+...(data.bookingData || booking),
+status: newSt,
+pnr: data.pnr || booking.pnr,
+utrNumber: data.utr || utrCode,
+utr: data.utr || utrCode,
+...(data.cancelReason ? { cancelReason: data.cancelReason } : {})
+};
+saveCustomerBookingRecord(nextBooking, true);
+updateLocalUtrRecordStatus(utrCode, newSt, nextBooking, data.cancelReason);
+if (activeAppView === 'TICKET' && activeTicketRecord && String(activeTicketRecord.pnr || '') === String(nextBooking.pnr || '')) {
+renderETicket(nextBooking, true);
+showToast(
+newSt === 'CONFIRMED'
+? `🎉 Your ticket PNR ${nextBooking.pnr} is now CONFIRMED!`
+: (data.cancelReason || `Booking PNR ${nextBooking.pnr} was cancelled.`),
+newSt === 'CONFIRMED' ? 'success' : 'error',
+5000
+);
 }
 }
 }, () => {});
+} catch (_) {}
 }
 function syncRecordToFirebase(record) {
 if (!record || !record.utr) return;
@@ -6571,7 +6598,9 @@ const bookingObj = confirmedRec.bookingData || { ...(activeVerifyingRecord?.book
 bookingObj.status = 'CONFIRMED';
 bookingObj.pnr = confirmedRec.pnr || bookingObj.pnr;
 bookingObj.utr = confirmedRec.utr || bookingObj.utr || bookingObj.utrNumber;
-saveOrUpdateBookingInStorage(bookingObj);
+bookingObj.utrNumber = bookingObj.utr;
+saveCustomerBookingRecord(bookingObj, true);
+updateLocalUtrRecordStatus(bookingObj.utr, 'CONFIRMED', bookingObj);
 document.getElementById('upi-payment-sheet-modal')?.classList.add('hidden');
 activeVerifyingRecord = null;
 renderETicket(bookingObj, false);
@@ -6957,6 +6986,7 @@ function renderETicket(booking, fromPopState = false) {
 activeTicketRecord = booking;
 if (!fromPopState) pushNavigationState('TICKET', 1);
 else { activeAppView = 'TICKET'; updateGlobalBackButtonVisibility(); }
+watchActiveTicketUtrStatus(booking);
 const isConfirmed = booking.status === 'CONFIRMED';
 const banner = document.getElementById('ticket-top-banner');
 const bannerTitle = document.getElementById('ticket-banner-title');
@@ -7223,10 +7253,10 @@ remaining.push(draft);
 sessionStorage.setItem('skyair_session_pending_drafts', JSON.stringify(remaining));
 } catch (_) {}
 }
-function saveOrUpdateBookingInStorage(booking) {
-saveCustomerBookingRecord(booking);
+function saveOrUpdateBookingInStorage(booking, skipFirestore = false) {
+saveCustomerBookingRecord(booking, skipFirestore);
 }
-function saveCustomerBookingRecord(booking) {
+function saveCustomerBookingRecord(booking, skipFirestore = false) {
 if (!booking || !booking.pnr) return;
 booking.pnr = String(booking.pnr).trim().toUpperCase();
 const user = firebaseAuth?.currentUser || null;
@@ -7234,7 +7264,7 @@ if (user && !booking.customerUid) {
 booking.customerUid = user.uid;
 if (!booking.customerEmail) booking.customerEmail = (user.email || '').toLowerCase();
 }
-if (firebaseDb) {
+if (firebaseDb && !skipFirestore) {
 firebaseDb.collection('skyair_customer_bookings').doc(booking.pnr).set(booking, { merge: true }).catch(() => {});
 }
 try {
@@ -7245,7 +7275,7 @@ else allLocal.unshift(booking);
 localStorage.setItem('skyair_bookings', JSON.stringify(allLocal.slice(0, 100)));
 } catch (_) {}
 if (booking.customerUid) {
-if (firebaseDb) {
+if (firebaseDb && !skipFirestore) {
 firebaseDb.collection('skyair_customer_bookings').doc(`${booking.customerUid}_${booking.pnr}`).set(booking, { merge: true }).catch(() => {});
 }
 const key = getCustomerScopedStorageKey(booking.customerUid);
@@ -7764,6 +7794,7 @@ document.getElementById('prof-avatar-initials').textContent = initials;
 if (navLabel) navLabel.textContent = displayName.split(' ')[0].slice(0, 10);
 }
 function backToResults(fromPopState = false) {
+stopWatchingActiveTicketUtr();
 document.getElementById('checkout-view').classList.add('hidden');
 document.getElementById('ticket-view').classList.add('hidden');
 document.getElementById('admin-page-view')?.classList.add('hidden');
@@ -7775,6 +7806,7 @@ else { activeAppView = 'RESULTS'; updateGlobalBackButtonVisibility(); }
 window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function resetToSearch(fromPopState = false) {
+stopWatchingActiveTicketUtr();
 window.recoveryExtraDiscountAmt = 0;
 document.getElementById('checkout-view').classList.add('hidden');
 document.getElementById('ticket-view').classList.add('hidden');
@@ -8483,27 +8515,12 @@ considerMatch(d, d.status, d.utr || d.utrNumber);
 }
 });
 } catch (_) {}
-if (!matchedBooking || String(matchedUtrStatus || '').toUpperCase() !== 'CONFIRMED') {
+if (!matchedBooking && /^\d{10,20}$/.test(pnrVal)) {
 try {
-const allUtrSnap = await firebaseDb.collection('skyair_utr_records').limit(250).get();
-allUtrSnap.forEach(doc => {
+const bkUtr2Snap = await firebaseDb.collection('skyair_customer_bookings').where('utr', '==', pnrVal).limit(5).get();
+bkUtr2Snap.forEach(doc => {
 const d = doc.data();
-const bData = d.bookingData || d;
-if (matchesCode(bData, d)) {
-const bPhone = bData.phone || bData.contactPhone || d.phone || '';
-if (phoneMatches(bPhone)) {
-considerMatch(bData, d.status || bData.status, d.utr || bData.utr || bData.utrNumber);
-}
-}
-});
-} catch (_) {}
-}
-if (!matchedBooking || String(matchedUtrStatus || '').toUpperCase() !== 'CONFIRMED') {
-try {
-const allBkSnap = await firebaseDb.collection('skyair_customer_bookings').limit(250).get();
-allBkSnap.forEach(doc => {
-const d = doc.data();
-if (matchesCode(d, null) && phoneMatches(d.phone || d.contactPhone)) {
+if (phoneMatches(d.phone || d.contactPhone)) {
 considerMatch(d, d.status, d.utr || d.utrNumber);
 }
 });
@@ -12621,8 +12638,12 @@ sid = 'VIS-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(
 }
 const deviceType = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 'Mobile' : 'Desktop';
 let presenceInterval = null;
-function sendPresenceHeartbeat() {
+let lastPresenceBeatMs = 0;
+function sendPresenceHeartbeat(force = false) {
 if (document.hidden || !firebaseDb) return;
+const nowMs = Date.now();
+if (!force && lastPresenceBeatMs && (nowMs - lastPresenceBeatMs) < 60000) return;
+lastPresenceBeatMs = nowMs;
 const routeStr = (typeof currentSearchParams !== 'undefined' && currentSearchParams?.origin && currentSearchParams?.destination)
 ? `${currentSearchParams.origin} → ${currentSearchParams.destination}`
 : 'Home';
@@ -12631,16 +12652,16 @@ firebaseDb.collection('skyair_live_presence').doc(sid).set({
 sessionId: sid,
 page: pageStr,
 route: routeStr,
-lastSeenMs: Date.now(),
+lastSeenMs: nowMs,
 device: deviceType
 }, { merge: true }).catch(() => {});
 }
-sendPresenceHeartbeat();
+sendPresenceHeartbeat(true);
 presenceInterval = setInterval(() => {
-if (!document.hidden) sendPresenceHeartbeat();
-}, 35000);
+if (!document.hidden) sendPresenceHeartbeat(true);
+}, 180000);
 document.addEventListener('visibilitychange', () => {
-if (!document.hidden) sendPresenceHeartbeat();
+if (!document.hidden) sendPresenceHeartbeat(false);
 });
 window.addEventListener('pagehide', () => {
 clearInterval(presenceInterval);
