@@ -22,7 +22,7 @@ INDIAN_AIRPORTS.length=0;mergedMap.forEach(val=>INDIAN_AIRPORTS.push(val));if(re
 function refreshDynamicAirportUI(){['origin','destination'].forEach(type=>{const q=(document.getElementById(`${type}-search-input`)?.value||'').trim().toLowerCase();if(typeof renderAirportOptions==='function')renderAirportOptions(type,q);const curCode=(document.getElementById(`${type}-select`)?.value||'').trim().toUpperCase();if(curCode&&typeof setSelectedAirport==='function'&&INDIAN_AIRPORTS.some(a=>a.code===curCode)){setSelectedAirport(type,curCode);}});const mcWrap=document.getElementById('multi-city-builder');if(mcWrap&&!mcWrap.classList.contains('hidden')&&typeof renderMultiCityLegs==='function'){renderMultiCityLegs();}}
 function applyRemoteCustomAirports(rawData,fromDedicatedDoc=true){if(!rawData)return;if(fromDedicatedDoc)airportDocHasSynced=true;else if(airportDocHasSynced)return;const list=Array.isArray(rawData.list)?rawData.list.map(normalizeAirportEntry).filter(Boolean):(Array.isArray(rawData)?rawData.map(normalizeAirportEntry).filter(Boolean):[]);const disabledCodes=Array.isArray(rawData.disabledCodes)?rawData.disabledCodes.map(c=>String(c||'').trim().toUpperCase()).filter(c=>/^[A-Z0-9]{3}$/.test(c)):[];customAirportsPayload={list,disabledCodes,updatedAtMs:Number(rawData.updatedAtMs||Date.now())};saveCustomAirportsLocal(customAirportsPayload);rebuildActiveAirportsList(true);}
 customAirportsPayload=loadCustomAirportsLocal();rebuildActiveAirportsList(false);function getFutureDateIso(daysAhead){const d=new Date();d.setDate(d.getDate()+daysAhead);const yyyy=d.getFullYear();const mm=String(d.getMonth()+1).padStart(2,'0');const dd=String(d.getDate()).padStart(2,'0');return`${yyyy}-${mm}-${dd}`;}
-function loadAdminSettings(){const defaults={discountPercent:35,promoCode:'SKYAIR35',upiId:'skyair@upi',merchantName:'SkyAir India',upiMcCode:'5812',upiTn:'',upiMode:'',upiOrgId:'',upiExtraParams:'',upiHighlightText:'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!',fareLockEnabled:true,fareLockFee:199,cardPaymentEnabled:true,upiAppsEnabled:true,fontScale:92,useCustomTheme:false,colors:{midnight:'#081B33',skyblue:'#087EBD',aqua:'#32C5D2',sunrise:'#FFB547',primary:'#087EBD',hover:'#066699',dark:'#081B33',light:'#f0f9ff',brandText:'#081B33'}};try{const saved=JSON.parse(localStorage.getItem('skyair_admin_settings')||'{}');return{discountPercent:typeof saved.discountPercent==='number'&&!Number.isNaN(saved.discountPercent)?saved.discountPercent:defaults.discountPercent,promoCode:(saved.promoCode||defaults.promoCode).toUpperCase(),upiId:(saved.upiId||defaults.upiId).trim(),merchantName:(saved.merchantName||defaults.merchantName).trim(),upiMcCode:typeof saved.upiMcCode==='string'?saved.upiMcCode.replace(/[^0-9]/g,'').slice(0,4):defaults.upiMcCode,upiTn:(saved.upiTn||'').trim(),upiMode:(saved.upiMode||'').trim(),upiOrgId:(saved.upiOrgId||'').trim(),upiExtraParams:(saved.upiExtraParams||'').trim(),upiHighlightText:(saved.upiHighlightText||defaults.upiHighlightText).trim(),fareLockEnabled:typeof saved.fareLockEnabled==='boolean'?saved.fareLockEnabled:defaults.fareLockEnabled,fareLockFee:typeof saved.fareLockFee==='number'&&!Number.isNaN(saved.fareLockFee)?saved.fareLockFee:defaults.fareLockFee,cardPaymentEnabled:typeof saved.cardPaymentEnabled==='boolean'?saved.cardPaymentEnabled:defaults.cardPaymentEnabled,upiAppsEnabled:typeof saved.upiAppsEnabled==='boolean'?saved.upiAppsEnabled:defaults.upiAppsEnabled,fontScale:typeof saved.fontScale==='number'&&!Number.isNaN(saved.fontScale)?saved.fontScale:defaults.fontScale,useCustomTheme:Boolean(saved.useCustomTheme),colors:{midnight:saved.colors?.midnight||defaults.colors.midnight,skyblue:saved.colors?.skyblue||defaults.colors.skyblue,aqua:saved.colors?.aqua||defaults.colors.aqua,sunrise:saved.colors?.sunrise||defaults.colors.sunrise,primary:saved.colors?.primary||defaults.colors.primary,hover:saved.colors?.hover||defaults.colors.hover,dark:saved.colors?.dark||defaults.colors.dark,light:saved.colors?.light||defaults.colors.light,brandText:saved.colors?.brandText||defaults.colors.brandText}};}catch(_){return defaults;}}
+function loadAdminSettings(){const defaults={discountPercent:35,promoCode:'SKYAIR35',upiId:'skyair@upi',merchantName:'SkyAir India',upiMcCode:'5812',upiTn:'',upiMode:'',upiOrgId:'',upiExtraParams:'',upiHighlightText:'UPI Offer: Get Flat 35% OFF with code SKYAIR35 | Zero Convenience Fee on UPI!',fareLockEnabled:true,fareLockFee:199,cardPaymentEnabled:true,upiAppsEnabled:true,festivalMode:'off',festivalIntensity:'full',festivalGreeting:'',festivalShowBanner:true,fontScale:92,useCustomTheme:false,colors:{midnight:'#081B33',skyblue:'#087EBD',aqua:'#32C5D2',sunrise:'#FFB547',primary:'#087EBD',hover:'#066699',dark:'#081B33',light:'#f0f9ff',brandText:'#081B33'}};try{const saved=JSON.parse(localStorage.getItem('skyair_admin_settings')||'{}');return{discountPercent:typeof saved.discountPercent==='number'&&!Number.isNaN(saved.discountPercent)?saved.discountPercent:defaults.discountPercent,promoCode:(saved.promoCode||defaults.promoCode).toUpperCase(),upiId:(saved.upiId||defaults.upiId).trim(),merchantName:(saved.merchantName||defaults.merchantName).trim(),upiMcCode:typeof saved.upiMcCode==='string'?saved.upiMcCode.replace(/[^0-9]/g,'').slice(0,4):defaults.upiMcCode,upiTn:(saved.upiTn||'').trim(),upiMode:(saved.upiMode||'').trim(),upiOrgId:(saved.upiOrgId||'').trim(),upiExtraParams:(saved.upiExtraParams||'').trim(),upiHighlightText:(saved.upiHighlightText||defaults.upiHighlightText).trim(),fareLockEnabled:typeof saved.fareLockEnabled==='boolean'?saved.fareLockEnabled:defaults.fareLockEnabled,fareLockFee:typeof saved.fareLockFee==='number'&&!Number.isNaN(saved.fareLockFee)?saved.fareLockFee:defaults.fareLockFee,cardPaymentEnabled:typeof saved.cardPaymentEnabled==='boolean'?saved.cardPaymentEnabled:defaults.cardPaymentEnabled,upiAppsEnabled:typeof saved.upiAppsEnabled==='boolean'?saved.upiAppsEnabled:defaults.upiAppsEnabled,festivalMode:typeof saved.festivalMode==='string'&&saved.festivalMode.trim()?saved.festivalMode.trim():defaults.festivalMode,festivalIntensity:saved.festivalIntensity==='light'?'light':'full',festivalGreeting:typeof saved.festivalGreeting==='string'?saved.festivalGreeting.trim():'',festivalShowBanner:typeof saved.festivalShowBanner==='boolean'?saved.festivalShowBanner:true,fontScale:typeof saved.fontScale==='number'&&!Number.isNaN(saved.fontScale)?saved.fontScale:defaults.fontScale,useCustomTheme:Boolean(saved.useCustomTheme),colors:{midnight:saved.colors?.midnight||defaults.colors.midnight,skyblue:saved.colors?.skyblue||defaults.colors.skyblue,aqua:saved.colors?.aqua||defaults.colors.aqua,sunrise:saved.colors?.sunrise||defaults.colors.sunrise,primary:saved.colors?.primary||defaults.colors.primary,hover:saved.colors?.hover||defaults.colors.hover,dark:saved.colors?.dark||defaults.colors.dark,light:saved.colors?.light||defaults.colors.light,brandText:saved.colors?.brandText||defaults.colors.brandText}};}catch(_){return defaults;}}
 let adminSettings=loadAdminSettings();function getPromoCodesMap(){return{[adminSettings.promoCode]:{discountPercent:adminSettings.discountPercent,label:`Flat ${adminSettings.discountPercent}% SkyAir Deal`},'SKY35':{discountPercent:35,label:'Flat 35% SkyAir Special OFF'}};}
 let currentSearchParams={tripType:'ONE_WAY',origin:'DEL',destination:'CCU',date:getFutureDateIso(2),returnDate:getFutureDateIso(5),adults:1,children:0,seniors:0,infants:0,cabin:'ECONOMY'};function getTotalTravellersCount(){return(currentSearchParams.adults||0)+(currentSearchParams.children||0)+(currentSearchParams.seniors||0)+(currentSearchParams.infants||0);}
 function getSeatedTravellersCount(){return(currentSearchParams.adults||0)+(currentSearchParams.children||0)+(currentSearchParams.seniors||0);}
@@ -77,7 +77,7 @@ function handleBrandClick(e){e.preventDefault();brandTapCount+=1;clearTimeout(br
 resetToSearch();}
 function isAdminAuthenticated(){return false;}
 function applyAdminSettingsToUI(){const root=document.documentElement;const fScale=adminSettings.fontScale||92;root.style.setProperty('--site-font-scale',fScale);const c=adminSettings.colors||{};root.style.setProperty('--theme-midnight',c.midnight||'#081B33');root.style.setProperty('--theme-skyblue',c.skyblue||'#087EBD');root.style.setProperty('--theme-aqua',c.aqua||'#32C5D2');root.style.setProperty('--theme-sunrise',c.sunrise||'#FFB547');root.style.setProperty('--theme-primary',c.primary||'#087EBD');root.style.setProperty('--theme-hover',c.hover||'#066699');root.style.setProperty('--theme-dark',c.dark||'#081B33');root.style.setProperty('--theme-light',c.light||'#f0f9ff');root.style.setProperty('--theme-brand-text',c.brandText||'#081B33');if(adminSettings.useCustomTheme){root.style.setProperty('--btn-primary-color',c.skyblue||c.primary||'#087EBD');root.style.setProperty('--btn-hover-color',c.hover||'#066699');root.style.setProperty('--hero-grad-start',c.midnight||c.dark||'#081B33');root.style.setProperty('--hero-grad-mid',c.skyblue||c.primary||'#087EBD');root.style.setProperty('--hero-grad-end',c.aqua||'#32C5D2');}else{root.style.setProperty('--btn-primary-color','#081B33');root.style.setProperty('--btn-hover-color','#087EBD');root.style.setProperty('--hero-grad-start','#081B33');root.style.setProperty('--hero-grad-mid','#0d3b66');root.style.setProperty('--hero-grad-end','#087EBD');}
-const highlightStr=adminSettings.upiHighlightText||`UPI Offer: Get Flat ${adminSettings.discountPercent}% OFF with code ${adminSettings.promoCode} | Zero Convenience Fee on UPI!`;const topHl=document.getElementById('top-upi-highlight-text');if(topHl)topHl.textContent=highlightStr;document.getElementById('active-offer-badge').textContent=`${adminSettings.promoCode} (${adminSettings.discountPercent}% OFF)`;document.getElementById('chip-admin-code').textContent=adminSettings.promoCode;document.getElementById('chip-admin-desc').textContent=`${adminSettings.discountPercent}% OFF (Verified Deal)`;document.getElementById('display-merchant-upi').textContent=adminSettings.upiId;if(typeof applyCardPaymentVisibilityUI==='function')applyCardPaymentVisibilityUI();if(typeof refreshOpenFareCalendarPrices==='function')refreshOpenFareCalendarPrices();refreshUpiAppLinks();}
+const highlightStr=adminSettings.upiHighlightText||`UPI Offer: Get Flat ${adminSettings.discountPercent}% OFF with code ${adminSettings.promoCode} | Zero Convenience Fee on UPI!`;const topHl=document.getElementById('top-upi-highlight-text');if(topHl)topHl.textContent=highlightStr;document.getElementById('active-offer-badge').textContent=`${adminSettings.promoCode} (${adminSettings.discountPercent}% OFF)`;document.getElementById('chip-admin-code').textContent=adminSettings.promoCode;document.getElementById('chip-admin-desc').textContent=`${adminSettings.discountPercent}% OFF (Verified Deal)`;document.getElementById('display-merchant-upi').textContent=adminSettings.upiId;if(typeof applyCardPaymentVisibilityUI==='function')applyCardPaymentVisibilityUI();if(typeof refreshOpenFareCalendarPrices==='function')refreshOpenFareCalendarPrices();if(typeof applyFestivalThemeFromSettings==='function')applyFestivalThemeFromSettings();refreshUpiAppLinks();}
 function logGenuineFlightSearch(params){if(!params||!params.origin||!params.destination)return;const user=firebaseAuth?.currentUser||null;const totalPax=(params.adults||0)+(params.children||0)+(params.seniors||0)+(params.infants||0);const searchEntry={id:'SRCH-'+Date.now()+'-'+Math.floor(Math.random()*1000),route:`${params.origin} → ${params.destination}`,origin:params.origin,destination:params.destination,tripType:params.tripType||'ONE_WAY',journeyDate:params.date||'',returnDate:params.tripType==='ROUND_TRIP'?(params.returnDate||''):'',passengerCount:totalPax,passengerSummary:formatTravellersBadgeText(),cabin:params.cabin||'ECONOMY',searchTimeIst:getIstTimestampString(),createdAtMs:Date.now(),customerEmail:user?(user.email||''):'Guest',customerName:user?(user.displayName||''):'',customerUid:user?user.uid:''};try{const localList=JSON.parse(localStorage.getItem('skyair_recent_searches_admin')||'[]');localList.unshift(searchEntry);localStorage.setItem('skyair_recent_searches_admin',JSON.stringify(localList.slice(0,30)));}catch(_){}
 if(firebaseDb){firebaseDb.collection('skyair_recent_searches').doc(searchEntry.id).set(searchEntry).catch((err)=>{console.warn('Search log Firestore write skipped:',err?.message||err);});}}
 function setTripType(type){currentSearchParams.tripType=type;const oneWayBtn=document.getElementById('trip-type-oneway');const roundTripBtn=document.getElementById('trip-type-roundtrip');const returnCol=document.getElementById('return-date-col');const depCol=document.getElementById('departure-col');const paxCol=document.getElementById('pax-cabin-col');const badge=document.getElementById('trip-type-badge');const returnInput=document.getElementById('return-date');if(type==='ROUND_TRIP'){oneWayBtn.className='px-4 py-1.5 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition';roundTripBtn.className='px-4 py-1.5 rounded-lg text-xs font-extrabold bg-[#001b94] text-white transition';returnCol.classList.remove('hidden');returnInput.required=true;depCol.className='md:col-span-2';paxCol.className='md:col-span-2 grid grid-cols-2 gap-2';badge.textContent='Round Trip Mode (Onward + Return)';}else{oneWayBtn.className='px-4 py-1.5 rounded-lg text-xs font-extrabold bg-[#001b94] text-white transition';roundTripBtn.className='px-4 py-1.5 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition';returnCol.classList.add('hidden');returnInput.required=false;depCol.className='md:col-span-2';paxCol.className='md:col-span-3 grid grid-cols-2 gap-2';badge.textContent='One Way Mode';}}
@@ -276,7 +276,7 @@ function copyMerchantUpi(){const upiText=adminSettings.upiId||'skyair@upi';if(na
 showToast(`UPI ID copied: ${upiText}`,'info');}
 let activeTicketRecord=null;function buildWhatsAppUtrNotificationUrl(record){const bData=record.bookingData||{};const flt=bData.flight||{};const paxNames=(bData.passengers||[]).map(p=>`${p.name} (${p.category||'Adult'})`).join(', ')||record.passengerName||'Passenger';const lines=['🔔 *New SkyAir Payment & UTR Submitted!*',`• *UTR Number:* ${record.utr}`,`• *PNR Ref:* ${record.pnr}`,`• *Amount Paid:* ₹${Number(record.paidAmount||0).toLocaleString('en-IN')}`,`• *Passenger(s):* ${paxNames}`,`• *Route:* ${record.route||((flt.originCode||'')+' → '+(flt.destCode||''))}`,`• *Flight:* ${flt.airline||'IndiGo'} ${flt.flightNumber||''} (${flt.date||''})`,`• *Customer Phone:* ${bData.phone||'--'}`,`• *Booking Time (IST):* ${bData.bookingIst||record.verifiedAt||''}`,'','Please verify UTR and confirm PNR.'];return`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;}
 async function sendTelegramUtrAlert(record){try{const bData=record.bookingData||{};const flt=bData.flight||{};const paxNames=(bData.passengers||[]).map(p=>`${p.name} (${p.category||'Adult'})`).join(', ')||record.passengerName||'Passenger';await fetch(`${WORKER_API_URL}/utr-alert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utr:record.utr,pnr:record.pnr,paidAmount:Number(record.paidAmount||0),passengerName:paxNames,phone:bData.phone||'--',route:record.route||`${flt.originCode||''} → ${flt.destCode||''}`,flight:`${flt.airline||'IndiGo'} ${flt.flightNumber||''} (${flt.date||''})`.trim(),payerUpi:record.payerUpi||'--',timeIst:bData.bookingIst||record.verifiedAt||''})});}catch(_){}}
-let firebaseSyncInitialized=false;const pendingLocalSyncUtrs=new Set();function initFirebaseRealtimeSync(){if(!firebaseDb||firebaseSyncInitialized)return;firebaseSyncInitialized=true;firebaseDb.collection('skyair_config').doc('settings').onSnapshot((docSnap)=>{if(docSnap.exists){const data=docSnap.data()||{};adminSettings={...adminSettings,discountPercent:typeof data.discountPercent==='number'?data.discountPercent:adminSettings.discountPercent,promoCode:(data.promoCode||adminSettings.promoCode).toUpperCase(),upiId:(data.upiId||adminSettings.upiId).trim(),merchantName:typeof data.merchantName==='string'&&data.merchantName.trim()?data.merchantName.trim():(adminSettings.merchantName||'SkyAir India'),upiMcCode:typeof data.upiMcCode==='string'?data.upiMcCode.replace(/[^0-9]/g,'').slice(0,4):(adminSettings.upiMcCode||''),upiTn:typeof data.upiTn==='string'?data.upiTn.trim():(adminSettings.upiTn||''),upiMode:typeof data.upiMode==='string'?data.upiMode.trim():(adminSettings.upiMode||''),upiOrgId:typeof data.upiOrgId==='string'?data.upiOrgId.trim():(adminSettings.upiOrgId||''),upiExtraParams:typeof data.upiExtraParams==='string'?data.upiExtraParams.trim():(adminSettings.upiExtraParams||''),upiHighlightText:data.upiHighlightText?data.upiHighlightText.trim():adminSettings.upiHighlightText,fareLockEnabled:typeof data.fareLockEnabled==='boolean'?data.fareLockEnabled:adminSettings.fareLockEnabled,fareLockFee:typeof data.fareLockFee==='number'?data.fareLockFee:adminSettings.fareLockFee,cardPaymentEnabled:typeof data.cardPaymentEnabled==='boolean'?data.cardPaymentEnabled:adminSettings.cardPaymentEnabled,upiAppsEnabled:typeof data.upiAppsEnabled==='boolean'?data.upiAppsEnabled:(adminSettings.upiAppsEnabled!==false),fontScale:typeof data.fontScale==='number'?data.fontScale:adminSettings.fontScale,useCustomTheme:typeof data.useCustomTheme==='boolean'?data.useCustomTheme:adminSettings.useCustomTheme,colors:data.colors?{...adminSettings.colors,...data.colors}:adminSettings.colors};if(Array.isArray(data.customAirports)){applyRemoteCustomAirports({list:data.customAirports,disabledCodes:data.disabledAirportCodes||[],updatedAtMs:data.airportsUpdatedAtMs||0},false);}
+let firebaseSyncInitialized=false;const pendingLocalSyncUtrs=new Set();function initFirebaseRealtimeSync(){if(!firebaseDb||firebaseSyncInitialized)return;firebaseSyncInitialized=true;firebaseDb.collection('skyair_config').doc('settings').onSnapshot((docSnap)=>{if(docSnap.exists){const data=docSnap.data()||{};adminSettings={...adminSettings,discountPercent:typeof data.discountPercent==='number'?data.discountPercent:adminSettings.discountPercent,promoCode:(data.promoCode||adminSettings.promoCode).toUpperCase(),upiId:(data.upiId||adminSettings.upiId).trim(),merchantName:typeof data.merchantName==='string'&&data.merchantName.trim()?data.merchantName.trim():(adminSettings.merchantName||'SkyAir India'),upiMcCode:typeof data.upiMcCode==='string'?data.upiMcCode.replace(/[^0-9]/g,'').slice(0,4):(adminSettings.upiMcCode||''),upiTn:typeof data.upiTn==='string'?data.upiTn.trim():(adminSettings.upiTn||''),upiMode:typeof data.upiMode==='string'?data.upiMode.trim():(adminSettings.upiMode||''),upiOrgId:typeof data.upiOrgId==='string'?data.upiOrgId.trim():(adminSettings.upiOrgId||''),upiExtraParams:typeof data.upiExtraParams==='string'?data.upiExtraParams.trim():(adminSettings.upiExtraParams||''),upiHighlightText:data.upiHighlightText?data.upiHighlightText.trim():adminSettings.upiHighlightText,fareLockEnabled:typeof data.fareLockEnabled==='boolean'?data.fareLockEnabled:adminSettings.fareLockEnabled,fareLockFee:typeof data.fareLockFee==='number'?data.fareLockFee:adminSettings.fareLockFee,cardPaymentEnabled:typeof data.cardPaymentEnabled==='boolean'?data.cardPaymentEnabled:adminSettings.cardPaymentEnabled,upiAppsEnabled:typeof data.upiAppsEnabled==='boolean'?data.upiAppsEnabled:(adminSettings.upiAppsEnabled!==false),festivalMode:typeof data.festivalMode==='string'?data.festivalMode.trim():(adminSettings.festivalMode||'off'),festivalIntensity:data.festivalIntensity==='light'?'light':(data.festivalIntensity==='full'?'full':(adminSettings.festivalIntensity||'full')),festivalGreeting:typeof data.festivalGreeting==='string'?data.festivalGreeting.trim():(adminSettings.festivalGreeting||''),festivalShowBanner:typeof data.festivalShowBanner==='boolean'?data.festivalShowBanner:(adminSettings.festivalShowBanner!==false),fontScale:typeof data.fontScale==='number'?data.fontScale:adminSettings.fontScale,useCustomTheme:typeof data.useCustomTheme==='boolean'?data.useCustomTheme:adminSettings.useCustomTheme,colors:data.colors?{...adminSettings.colors,...data.colors}:adminSettings.colors};if(Array.isArray(data.customAirports)){applyRemoteCustomAirports({list:data.customAirports,disabledCodes:data.disabledAirportCodes||[],updatedAtMs:data.airportsUpdatedAtMs||0},false);}
 localStorage.setItem('skyair_admin_settings',JSON.stringify(adminSettings));applyAdminSettingsToUI();if(typeof applyFareLockVisibilityToCards==='function')applyFareLockVisibilityToCards();if(typeof applyCardPaymentVisibilityUI==='function')applyCardPaymentVisibilityUI();}},()=>{});firebaseDb.collection('skyair_config').doc('airports').onSnapshot((docSnap)=>{if(docSnap.exists){applyRemoteCustomAirports(docSnap.data()||{},true);}else{airportDocHasSynced=false;}},()=>{});}
 let activeTicketUtrUnsubscribe=null;function stopWatchingActiveTicketUtr(){if(activeTicketUtrUnsubscribe){try{activeTicketUtrUnsubscribe();}catch(_){}
 activeTicketUtrUnsubscribe=null;}}
@@ -1046,3 +1046,219 @@ if(gridEl)gridEl.innerHTML=cells.join('');const cachedCount=Object.keys(liveFare
 if(footerEl){const isRoundTripMode=currentSearchParams?.tripType==='ROUND_TRIP';if(!isRoundTripMode){footerEl.innerHTML=`<div class="flex items-center justify-between gap-2"><span>Book a <strong>Round Trip</strong> &amp; save more!</span><button type="button" onclick="enableRoundTripFromCalendar()" class="bg-[#081B33] hover:bg-[#087EBD] text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition whitespace-nowrap shrink-0">Add Return →</button></div>`;}else{const promoTxt=escapeHtml(adminSettings?.promoCode||'SKYAIR35');footerEl.innerHTML=discPct>0?`<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-700"><i class="fa-solid fa-tag text-emerald-600 mr-1"></i>Round Trip • <strong class="text-emerald-700">Live ${discPct}% OFF</strong></span><span class="font-mono font-black text-[11px] bg-white border border-sky-200 text-[#081B33] px-2.5 py-0.5 rounded-lg">${promoTxt}</span></div>`:`<div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-700">Round Trip active</span><span class="font-extrabold text-emerald-700">₹0 UPI Fee</span></div>`;}}}
 window.openFareCalendarModal=function(mode){fcActiveMode=(mode==='return')?'return':'departure';const depIso=document.getElementById('departure-date')?.value||getTodayLocalIso();const retIso=document.getElementById('return-date')?.value||depIso;const focusIso=(fcActiveMode==='return')?retIso:depIso;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(focusIso);if(m){fcViewYear=parseInt(m[1],10);fcViewMonth=parseInt(m[2],10)-1;}else{const now=new Date();fcViewYear=now.getFullYear();fcViewMonth=now.getMonth();}
 const modal=document.getElementById('skyair-fare-calendar-modal');if(!modal)return;renderFareCalendarGrid();modal.classList.remove('hidden');const{routeOrigin,routeDest}=getRouteContextForMode(fcActiveMode);fetchWorkerPassiveCalendarFares(routeOrigin,routeDest);};window.closeFareCalendarModal=function(){document.getElementById('skyair-fare-calendar-modal')?.classList.add('hidden');};window.shiftFareCalendarMonth=function(delta){const d=new Date(fcViewYear,fcViewMonth+delta,1);const today=new Date();const minDate=new Date(today.getFullYear(),today.getMonth(),1);const maxDate=new Date(today.getFullYear(),today.getMonth()+11,1);if(d<minDate||d>maxDate)return;fcViewYear=d.getFullYear();fcViewMonth=d.getMonth();renderFareCalendarGrid();};window.selectDateFromFareCalendar=function(isoStr){if(!/^\d{4}-\d{2}-\d{2}$/.test(isoStr))return;if(fcActiveMode==='return'){const retInp=document.getElementById('return-date');if(retInp)retInp.value=isoStr;if(typeof updateDateDisplays==='function')updateDateDisplays();closeFareCalendarModal();}else{const depInp=document.getElementById('departure-date');if(depInp)depInp.value=isoStr;if(typeof syncMinReturnDate==='function')syncMinReturnDate();closeFareCalendarModal();}};window.enableRoundTripFromCalendar=function(){if(typeof setTripType==='function')setTripType('ROUND_TRIP');fcActiveMode='return';renderFareCalendarGrid();const{routeOrigin,routeDest}=getRouteContextForMode('return');fetchWorkerPassiveCalendarFares(routeOrigin,routeDest);};window.refreshOpenFareCalendarPrices=function(){const modal=document.getElementById('skyair-fare-calendar-modal');if(modal&&!modal.classList.contains('hidden')){renderFareCalendarGrid();}};document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){const modal=document.getElementById('skyair-fare-calendar-modal');if(modal&&!modal.classList.contains('hidden'))closeFareCalendarModal();}});seedPassiveStoreFromExistingSearchCaches();})();
+;(function(){
+const FEST_CATALOG={
+off:{label:'Normal (Off)',emoji:'',defaultWish:'',pillClass:'',decor:'',mode:'off'},
+new_year:{label:'New Year Celebration',emoji:'🎉',defaultWish:'Happy New Year! Celebrate with Lowest Flight Fares & Zero UPI Fee',pillClass:'bg-amber-400/20 border-amber-300/60 text-amber-100',decor:'fairy_lights',mode:'confetti_fireworks',colors:['#FFD166','#32C5D2','#FF5D8F','#A78BFA','#FFFFFF']},
+diwali:{label:'Diwali (Deepavali)',emoji:'🪔',defaultWish:'Happy Diwali! May Your Journeys Shine Bright — Special Festive Fares',pillClass:'bg-amber-500/25 border-amber-300/70 text-amber-100',decor:'diyas',mode:'fireworks',colors:['#FFD166','#FF9F1C','#FF595E','#FDE68A','#FB7185','#38BDF8']},
+holi:{label:'Holi (Festival of Colors)',emoji:'🎨',defaultWish:'Happy Holi! Splash into Festive Savings on Domestic & Intl Flights',pillClass:'bg-pink-500/25 border-pink-300/70 text-pink-50',decor:'holi_glow',mode:'holi',colors:['#FF4D8D','#FFD166','#06D6A0','#A855F7','#FB923C','#38BDF8']},
+independence:{label:'Independence Day (15 Aug)',emoji:'🇮🇳',defaultWish:'Happy Independence Day! Fly Proud Across India with Festive Fares',pillClass:'bg-orange-500/25 border-orange-300/70 text-white',decor:'tiranga',mode:'tiranga',colors:['#FF9933','#FFFFFF','#138808','#38BDF8']},
+republic:{label:'Republic Day (26 Jan)',emoji:'🇮🇳',defaultWish:'Happy Republic Day! Celebrating India with Special Flight Deals',pillClass:'bg-orange-500/25 border-orange-300/70 text-white',decor:'tiranga',mode:'tiranga',colors:['#FF9933','#FFFFFF','#138808','#FFD166']},
+christmas:{label:'Christmas',emoji:'🎄',defaultWish:'Merry Christmas! Enjoy Winter Holiday Flight Deals & Zero UPI Fee',pillClass:'bg-red-500/25 border-red-300/60 text-rose-50',decor:'fairy_lights',mode:'snow',colors:['#FFFFFF','#E0F2FE','#BAE6FD']},
+eid:{label:'Eid Mubarak',emoji:'🌙',defaultWish:'Eid Mubarak! Fly Home to Celebrate with Special Festive Fares',pillClass:'bg-emerald-500/25 border-amber-300/60 text-amber-100',decor:'eid_lanterns',mode:'stars',colors:['#FDE68A','#34D399','#FFFFFF','#FBBF24']},
+navratri:{label:'Navratri & Dussehra',emoji:'🌺',defaultWish:'Shubh Navratri & Happy Dussehra! Festive Flight Offers Live Now',pillClass:'bg-orange-500/25 border-amber-300/70 text-amber-100',decor:'toran',mode:'petals',colors:['#F59E0B','#FB923C','#FDE047','#EC4899']},
+raksha_bandhan:{label:'Raksha Bandhan',emoji:'🧵',defaultWish:'Happy Raksha Bandhan! Fly Home to Your Loved Ones at Lowest Fares',pillClass:'bg-pink-500/25 border-amber-300/65 text-pink-50',decor:'toran',mode:'petals',colors:['#F472B6','#FB7185','#FBBF24','#FDE68A']},
+makar_sankranti:{label:'Makar Sankranti / Lohri / Pongal',emoji:'🪁',defaultWish:'Happy Makar Sankranti & Pongal! Soar High with Festive Flight Deals',pillClass:'bg-amber-400/25 border-amber-200/70 text-amber-50',decor:'none',mode:'kites',colors:['#FF595E','#FFCA3A','#8AC926','#1982C4','#F97316','#EC4899']},
+ganesh_chaturthi:{label:'Ganesh Chaturthi',emoji:'🙏',defaultWish:'Ganpati Bappa Morya! Happy Ganesh Chaturthi — Book Auspicious Journeys',pillClass:'bg-orange-500/25 border-amber-300/75 text-amber-50',decor:'toran',mode:'petals',colors:['#F97316','#FACC15','#FB7185','#FDE68A']},
+janmashtami:{label:'Janmashtami',emoji:'🦚',defaultWish:'Happy Janmashtami! Celebrate with Divine Savings on SkyAir Flights',pillClass:'bg-teal-500/25 border-teal-200/70 text-teal-50',decor:'fairy_lights',mode:'stars',colors:['#2DD4BF','#38BDF8','#FACC15','#A78BFA']},
+mahashivratri:{label:'Mahashivratri',emoji:'🔱',defaultWish:'Har Har Mahadev! Wishing You a Blessed Mahashivratri',pillClass:'bg-indigo-400/25 border-indigo-200/60 text-indigo-50',decor:'shiv_moon',mode:'stars',colors:['#E0E7FF','#C4B5FD','#7DD3FC','#FFFFFF']},
+valentine:{label:"Valentine's Day",emoji:'❤️',defaultWish:"Happy Valentine's Day! Plan a Romantic Getaway at Special Fares",pillClass:'bg-rose-500/25 border-rose-300/70 text-rose-50',decor:'none',mode:'hearts',colors:['#FB7185','#F43F5E','#FDA4AF','#FDE68A']}
+};
+window.SKYAIR_FESTIVAL_CATALOG=FEST_CATALOG;
+let festRaf=null;let festActiveKey='off';let festIntensity='full';let festParticles=[];let festRockets=[];let festResizeBound=false;let festVisBound=false;let festLastTime=0;
+function stopFestLoop(){if(festRaf){cancelAnimationFrame(festRaf);festRaf=null;}const cv=document.getElementById('skyair-festival-canvas');if(cv){const ctx=cv.getContext('2d');if(ctx)ctx.clearRect(0,0,cv.width,cv.height);}}
+function buildDecorHtml(decorType){
+if(decorType==='diyas'){
+const oneDiya='<svg viewBox="0 0 64 52" class="w-10 h-8 sm:w-12 sm:h-10 shrink-0" fill="none"><ellipse cx="32" cy="18" rx="14" ry="12" fill="rgba(251,191,36,0.28)"/><path d="M32 6 C36 14 38 19 32 26 C26 19 28 14 32 6 Z" fill="#FDE047" class="fest-flame"/><path d="M32 12 C34.5 16.5 35 19.5 32 24 C29 19.5 29.5 16.5 32 12 Z" fill="#F97316" class="fest-flame"/><path d="M12 28 Q32 45 52 28 Q32 34 12 28 Z" fill="#B45309" stroke="#F59E0B" stroke-width="1.2"/><ellipse cx="32" cy="28" rx="20" ry="3.5" fill="#78350F"/><ellipse cx="32" cy="28" rx="16" ry="2" fill="#F59E0B" opacity="0.65"/></svg>';
+return '<div class="absolute inset-x-0 bottom-1 flex items-end justify-around px-3 opacity-85">'+oneDiya.repeat(6)+'</div>';
+}
+if(decorType==='fairy_lights'){
+const cols=['#FDE047','#38BDF8','#FB7185','#34D399','#FBBF24','#F472B6'];
+let bulbs='';for(let i=0;i<14;i++){const x=28+i*58;const y=12+Math.sin(i*0.9)*6;const c=cols[i%cols.length];bulbs+='<circle cx="'+x+'" cy="'+y+'" r="4.2" fill="'+c+'" class="fest-bulb" style="animation-delay:'+(i*0.18).toFixed(2)+'s"/><circle cx="'+x+'" cy="'+y+'" r="9" fill="'+c+'" opacity="0.22" class="fest-bulb" style="animation-delay:'+(i*0.18).toFixed(2)+'s"/>';}
+return '<svg viewBox="0 0 820 40" preserveAspectRatio="none" class="absolute top-0 inset-x-0 w-full h-10 opacity-90" fill="none"><path d="M0 6 Q102 22 205 10 T410 12 T615 10 T820 14" stroke="rgba(255,255,255,0.32)" stroke-width="1.2"/>'+bulbs+'</svg>';
+}
+if(decorType==='toran'){
+let swags='';for(let i=0;i<11;i++){const x=i*76;swags+='<path d="M'+x+' 0 Q'+(x+38)+' 28 '+(x+76)+' 0" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M'+x+' 0 Q'+(x+38)+' 24 '+(x+76)+' 0" stroke="#FDE047" stroke-width="2" stroke-dasharray="3 5" fill="none"/><circle cx="'+(x+38)+'" cy="18" r="4.5" fill="#F97316"/><circle cx="'+(x+38)+'" cy="18" r="2.2" fill="#FEF08A"/><path d="M'+(x+24)+' 10 L'+(x+20)+' 22 L'+(x+28)+' 14 Z" fill="#16A34A" opacity="0.85"/><path d="M'+(x+52)+' 10 L'+(x+56)+' 22 L'+(x+48)+' 14 Z" fill="#16A34A" opacity="0.85"/>';}
+return '<svg viewBox="0 0 836 34" preserveAspectRatio="none" class="absolute top-0 inset-x-0 w-full h-8 sm:h-9 opacity-90 fest-toran">'+swags+'</svg>';
+}
+if(decorType==='eid_lanterns'){
+const lantern=(leftCls,h,delay)=>'<div class="absolute top-0 '+leftCls+' fest-lantern" style="animation-delay:'+delay+'s"><svg width="34" height="'+h+'" viewBox="0 0 34 74" fill="none"><line x1="17" y1="0" x2="17" y2="26" stroke="#FDE68A" stroke-width="1.2" opacity="0.8"/><path d="M11 26 L23 26 L27 36 L24 54 L10 54 L7 36 Z" fill="rgba(251,191,36,0.28)" stroke="#FBBF24" stroke-width="1.4"/><circle cx="17" cy="41" r="6" fill="#FEF08A" opacity="0.85" class="fest-bulb"/><path d="M12 54 L22 54 L17 64 Z" fill="#F59E0B"/></svg></div>';
+const moon='<div class="absolute top-4 right-5 sm:right-10 opacity-85 fest-moon-glow"><svg width="52" height="52" viewBox="0 0 60 60" fill="none"><path d="M36 10 C22 12 13 24 16 38 C19 49 32 54 43 48 C33 49 25 41 25 30 C25 20 30 13 36 10 Z" fill="#FDE68A"/><circle cx="42" cy="22" r="2.2" fill="#FEF08A" class="fest-bulb"/><circle cx="48" cy="31" r="1.5" fill="#FFFFFF" class="fest-bulb"/></svg></div>';
+return lantern('left-4 sm:left-12',70,0)+lantern('left-16 sm:left-28',54,0.8)+lantern('right-20 sm:right-32',62,1.5)+moon;
+}
+if(decorType==='tiranga'){
+return '<div class="absolute top-0 inset-x-0 h-1.5 flex opacity-95"><span class="flex-1 bg-[#FF9933]"></span><span class="flex-1 bg-white"></span><span class="flex-1 bg-[#138808]"></span></div>';
+}
+if(decorType==='shiv_moon'){
+return '<div class="absolute top-4 right-6 opacity-80 fest-moon-glow"><svg width="54" height="54" viewBox="0 0 60 60" fill="none"><circle cx="30" cy="30" r="24" fill="rgba(196,181,253,0.14)"/><path d="M38 12 C24 13 15 24 18 37 C21 47 32 52 42 47 C32 47 25 40 25 30 C25 21 31 14 38 12 Z" fill="#E0E7FF"/></svg></div>';
+}
+if(decorType==='holi_glow'){
+return '<div class="absolute -left-10 top-6 w-40 h-40 rounded-full bg-pink-400/20 blur-2xl"></div><div class="absolute right-4 bottom-2 w-44 h-44 rounded-full bg-amber-300/20 blur-2xl"></div><div class="absolute left-1/3 -top-8 w-36 h-36 rounded-full bg-emerald-300/18 blur-2xl"></div>';
+}
+return '';
+}
+function spawnFireworkBurst(w,h,colors,xOverride,yOverride){
+const cx=xOverride!==undefined?xOverride:(w*0.14+Math.random()*w*0.72);
+const cy=yOverride!==undefined?yOverride:(h*0.12+Math.random()*h*0.38);
+const baseCol=colors[Math.floor(Math.random()*colors.length)];
+const count=festIntensity==='light'?18:30;
+for(let i=0;i<count;i++){
+const ang=(Math.PI*2*i)/count+(Math.random()-0.5)*0.22;
+const spd=0.9+Math.random()*2.3;
+festParticles.push({kind:'spark',x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,alpha:1,decay:0.015+Math.random()*0.014,size:1.6+Math.random()*1.8,color:Math.random()>0.3?baseCol:colors[Math.floor(Math.random()*colors.length)]});
+}
+}
+function initFestParticles(cfg,w,h){
+festParticles=[];festRockets=[];
+const scale=festIntensity==='light'?0.55:1;
+const m=cfg.mode;
+if(m==='fireworks'){
+spawnFireworkBurst(w,h,cfg.colors,w*0.25,h*0.22);
+spawnFireworkBurst(w,h,cfg.colors,w*0.75,h*0.20);
+const embers=Math.round(22*scale);
+for(let i=0;i<embers;i++){festParticles.push({kind:'ember',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.3,vy:-(0.25+Math.random()*0.45),alpha:0.4+Math.random()*0.5,size:1.4+Math.random()*2,color:cfg.colors[i%cfg.colors.length]});}
+}else if(m==='confetti_fireworks'||m==='tiranga'){
+const cnt=Math.round((m==='tiranga'?34:42)*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'confetti',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.7,vy:0.55+Math.random()*1.1,w:5+Math.random()*4,h:3+Math.random()*2.5,rot:Math.random()*Math.PI*2,vr:(Math.random()-0.5)*0.08,color:cfg.colors[i%cfg.colors.length],alpha:0.82});}
+}else if(m==='holi'){
+const puffs=Math.round(11*scale);
+for(let i=0;i<puffs;i++){festParticles.push({kind:'puff',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.35,vy:(Math.random()-0.5)*0.25,r:24+Math.random()*36,color:cfg.colors[i%cfg.colors.length],alpha:0.14+Math.random()*0.14,phase:Math.random()*6.28});}
+const specks=Math.round(32*scale);
+for(let i=0;i<specks;i++){festParticles.push({kind:'dot',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.65,vy:-(0.2+Math.random()*0.45),r:2+Math.random()*3.2,color:cfg.colors[i%cfg.colors.length],alpha:0.65});}
+}else if(m==='snow'){
+const cnt=Math.round(48*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'snow',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.4,vy:0.45+Math.random()*0.95,r:1.4+Math.random()*2.8,phase:Math.random()*6.28,alpha:0.55+Math.random()*0.4});}
+}else if(m==='stars'){
+const cnt=Math.round(40*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'star',x:Math.random()*w,y:Math.random()*h*0.85,r:1.1+Math.random()*2,phase:Math.random()*6.28,sp:0.02+Math.random()*0.03,vy:-(0.05+Math.random()*0.14),color:cfg.colors[i%cfg.colors.length]});}
+}else if(m==='petals'){
+const cnt=Math.round(32*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'petal',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.6,vy:0.45+Math.random()*0.85,r:4+Math.random()*3.5,rot:Math.random()*6.28,vr:(Math.random()-0.5)*0.05,color:cfg.colors[i%cfg.colors.length],alpha:0.78});}
+}else if(m==='kites'){
+const cnt=Math.round(9*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'kite',x:Math.random()*w,y:h*0.08+Math.random()*h*0.55,vx:0.35+Math.random()*0.45,vy:(Math.random()-0.5)*0.2,s:11+Math.random()*9,phase:Math.random()*6.28,color:cfg.colors[i%cfg.colors.length]});}
+}else if(m==='hearts'){
+const cnt=Math.round(24*scale);
+for(let i=0;i<cnt;i++){festParticles.push({kind:'heart',x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.4,vy:-(0.35+Math.random()*0.6),s:6+Math.random()*6,phase:Math.random()*6.28,color:cfg.colors[i%cfg.colors.length],alpha:0.5+Math.random()*0.35});}
+}
+}
+function runFestFrame(ts){
+const cv=document.getElementById('skyair-festival-canvas');
+const hero=document.getElementById('hero-search-section');
+if(!cv||!hero||festActiveKey==='off'||document.hidden||hero.classList.contains('hidden')){festRaf=null;return;}
+const cfg=FEST_CATALOG[festActiveKey];
+if(!cfg||cfg.mode==='off'){stopFestLoop();return;}
+const ctx=cv.getContext('2d');
+if(!ctx){festRaf=null;return;}
+const dpr=Math.min(window.devicePixelRatio||1,1.5);
+const w=hero.clientWidth||360;
+const h=hero.clientHeight||420;
+if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.clearRect(0,0,w,h);
+const dt=festLastTime?Math.min(2.2,(ts-festLastTime)/16.67):1;
+festLastTime=ts;
+if((cfg.mode==='fireworks'||cfg.mode==='confetti_fireworks')&&Math.random()<(cfg.mode==='fireworks'?(festIntensity==='light'?0.025:0.048):(festIntensity==='light'?0.012:0.024))){
+if(festRockets.length<4){festRockets.push({x:w*0.15+Math.random()*w*0.7,y:h*0.85,vy:-(4.8+Math.random()*2.2),targetY:h*0.12+Math.random()*h*0.32,color:cfg.colors[Math.floor(Math.random()*cfg.colors.length)]});}
+}
+for(let i=festRockets.length-1;i>=0;i--){
+const rk=festRockets[i];
+rk.y+=rk.vy*dt;
+ctx.save();ctx.strokeStyle=rk.color;ctx.lineWidth=2;ctx.globalAlpha=0.85;ctx.beginPath();ctx.moveTo(rk.x,rk.y);ctx.lineTo(rk.x,rk.y+12);ctx.stroke();ctx.restore();
+if(rk.y<=rk.targetY){spawnFireworkBurst(w,h,cfg.colors,rk.x,rk.y);festRockets.splice(i,1);}
+}
+for(let i=festParticles.length-1;i>=0;i--){
+const p=festParticles[i];
+if(p.kind==='spark'){
+p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=0.032*dt;p.vx*=0.985;p.alpha-=p.decay*dt;
+if(p.alpha<=0.02){festParticles.splice(i,1);continue;}
+ctx.save();ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='ember'){
+p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y<-8){p.y=h+6;p.x=Math.random()*w;}
+ctx.save();ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='confetti'){
+p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+if(p.y>h+10){p.y=-10;p.x=Math.random()*w;}
+if(p.x<-12)p.x=w+10;if(p.x>w+12)p.x=-10;
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+}else if(p.kind==='puff'){
+p.phase+=0.015*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+if(p.x<-60)p.x=w+50;if(p.x>w+60)p.x=-50;if(p.y<-60)p.y=h+50;if(p.y>h+60)p.y=-50;
+const rr=p.r*(0.9+0.15*Math.sin(p.phase));
+const g=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,rr);
+g.addColorStop(0,p.color);g.addColorStop(1,'rgba(255,255,255,0)');
+ctx.save();ctx.globalAlpha=p.alpha;ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,rr,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='dot'){
+p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y<-10){p.y=h+8;p.x=Math.random()*w;}
+ctx.save();ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='snow'){
+p.phase+=0.025*dt;p.x+=(p.vx+Math.sin(p.phase)*0.35)*dt;p.y+=p.vy*dt;
+if(p.y>h+8){p.y=-8;p.x=Math.random()*w;}
+ctx.save();ctx.globalAlpha=p.alpha;ctx.fillStyle='#FFFFFF';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='star'){
+p.phase+=p.sp*dt;p.y+=p.vy*dt;if(p.y<-6)p.y=h*0.85;
+const al=0.25+0.7*Math.abs(Math.sin(p.phase));
+ctx.save();ctx.globalAlpha=al;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='petal'){
+p.x+=(p.vx+Math.sin(p.rot)*0.35)*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+if(p.y>h+12){p.y=-10;p.x=Math.random()*w;}
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(0,0,p.r,p.r*0.52,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}else if(p.kind==='kite'){
+p.phase+=0.04*dt;p.x+=p.vx*dt;p.y+=(p.vy+Math.sin(p.phase)*0.32)*dt;
+if(p.x>w+40){p.x=-30;p.y=h*0.08+Math.random()*h*0.5;}
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-0.22+Math.sin(p.phase)*0.08);ctx.globalAlpha=0.82;
+ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s*0.85,0);ctx.lineTo(0,p.s);ctx.lineTo(-p.s*0.85,0);ctx.closePath();ctx.fill();
+ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(0,p.s);ctx.moveTo(-p.s*0.85,0);ctx.lineTo(p.s*0.85,0);ctx.stroke();
+ctx.strokeStyle=p.color;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,p.s);ctx.quadraticCurveTo(Math.sin(p.phase)*6,p.s+10,-4,p.s+19);ctx.stroke();
+ctx.restore();
+}else if(p.kind==='heart'){
+p.phase+=0.03*dt;p.x+=(p.vx+Math.sin(p.phase)*0.25)*dt;p.y+=p.vy*dt;
+if(p.y<-16){p.y=h+14;p.x=Math.random()*w;}
+const s=p.s;ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(0,s*0.35);ctx.bezierCurveTo(-s,-s*0.35,-s*0.5,-s,0,-s*0.35);ctx.bezierCurveTo(s*0.5,-s,s,-s*0.35,0,s*0.35);ctx.fill();ctx.restore();
+}
+}
+festRaf=requestAnimationFrame(runFestFrame);
+}
+window.applyFestivalThemeFromSettings=function(){
+const hero=document.getElementById('hero-search-section');
+const decorEl=document.getElementById('skyair-festival-decor');
+const bannerEl=document.getElementById('skyair-festival-banner');
+if(!hero)return;
+const rawMode=String(adminSettings?.festivalMode||'off').trim().toLowerCase();
+const mode=FEST_CATALOG[rawMode]?rawMode:'off';
+const intensity=adminSettings?.festivalIntensity==='light'?'light':'full';
+const showBanner=adminSettings?.festivalShowBanner!==false;
+const customWish=String(adminSettings?.festivalGreeting||'').trim();
+const cfg=FEST_CATALOG[mode];
+if(mode==='off'){
+hero.removeAttribute('data-festival');
+if(decorEl)decorEl.innerHTML='';
+if(bannerEl){bannerEl.innerHTML='';bannerEl.classList.add('hidden');}
+festActiveKey='off';stopFestLoop();return;
+}
+hero.setAttribute('data-festival',mode);
+if(decorEl)decorEl.innerHTML=buildDecorHtml(cfg.decor);
+if(bannerEl){
+const wishText=customWish||cfg.defaultWish;
+if(showBanner&&wishText){
+bannerEl.innerHTML='<span class="inline-flex items-center gap-1.5 backdrop-blur-sm border rounded-full px-3.5 py-1 text-[11px] sm:text-xs font-extrabold shadow-xs '+cfg.pillClass+'"><span>'+cfg.emoji+'</span><span>'+escapeHtml(wishText)+'</span></span>';
+bannerEl.classList.remove('hidden');
+}else{bannerEl.innerHTML='';bannerEl.classList.add('hidden');}
+}
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduced){festActiveKey=mode;stopFestLoop();return;}
+const needsReinit=(festActiveKey!==mode||festIntensity!==intensity||!festParticles.length);
+festActiveKey=mode;festIntensity=intensity;
+if(needsReinit){initFestParticles(cfg,hero.clientWidth||360,hero.clientHeight||420);}
+if(!festRaf){festLastTime=0;festRaf=requestAnimationFrame(runFestFrame);}
+if(!festVisBound){
+festVisBound=true;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(festRaf){cancelAnimationFrame(festRaf);festRaf=null;}}else if(festActiveKey!=='off'&&!festRaf){festLastTime=0;festRaf=requestAnimationFrame(runFestFrame);}});
+}
+if(!festResizeBound){
+festResizeBound=true;
+window.addEventListener('resize',()=>{if(festActiveKey!=='off'&&!festRaf){festLastTime=0;festRaf=requestAnimationFrame(runFestFrame);}});
+}
+};
+if(typeof resetToSearch==='function'){const _origResetFest=resetToSearch;window.resetToSearch=function(){const r=_origResetFest.apply(this,arguments);if(typeof applyFestivalThemeFromSettings==='function')applyFestivalThemeFromSettings();return r;};}
+})();
